@@ -1,0 +1,22 @@
+{
+  "Gray Leaf Spot (Maize)": {
+    "advisory": "Apply Mancozeb or Propiconazole fungicide. Remove and destroy infected leaves. Improve air circulation between rows. Avoid overhead irrigation. Contact MoA: 0800 101 090",
+    "severity": "MEDIUM",
+    "crop": "Maize"
+  },
+  "Common Rust (Maize)": {
+    "advisory": "Apply fungicide early (Azoxystrobin or Propiconazole). Plant resistant varieties next season. Report to your Camp Extension Officer for camp-level monitoring.",
+    "severity": "MEDIUM",
+    "crop": "Maize"
+  },
+  "Healthy (Maize)": {
+    "advisory": "Your maize crop looks healthy. Continue good agronomic practices — proper spacing, timely weeding, and balanced fertilizer application.",
+    "severity": "LOW",
+    "crop": "Maize"
+  },
+  "Northern Leaf Blight (Maize)": {
+    "advisory": "Apply Mancozeb fungicide immediately. Remove severely infected plants. Rotate crops next season. Report to your Camp Extension Officer. Contact MoA: 0800 101 090",
+    "severity": "HIGH",
+    "crop": "Maize"
+  }
+}

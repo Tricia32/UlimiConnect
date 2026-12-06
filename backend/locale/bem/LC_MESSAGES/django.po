@@ -1,0 +1,465 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-05-06 11:33+0200\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: bem\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: apps/agrobot/ussd_handler.py:42
+msgid ""
+"Welcome to Ulimi Connect\n"
+"1. My Payments\n"
+"2. My Vouchers\n"
+"3. Delivery Status\n"
+"4. Market Prices"
+msgstr ""
+"Mwaiseni ku Ulimi Connect\n"
+"1. Amalipilo yandi\n"
+"2. Amavoucher yandi\n"
+"3. Istatus ya kupeleka\n"
+"4. Amitengo ya pa soko"
+
+#: apps/agrobot/ussd_handler.py:51
+msgid ""
+"Select option:\n"
+"1. Latest payment\n"
+"2. Payment history (last 3)\n"
+"0. Back"
+msgstr ""
+"Saleni option:\n"
+"1. Lipilo lya posachedwa\n"
+"2. Mbiri ya malipilo (atatu a nyuma)\n"
+"0. Bweleleni"
+
+#: apps/agrobot/ussd_handler.py:55
+msgid ""
+"Select option:\n"
+"1. Active vouchers\n"
+"2. Voucher status\n"
+"0. Back"
+msgstr ""
+"Saleni option:\n"
+"1. Amavoucher a pano\n"
+"2. Status ya voucher\n"
+"0. Bweleleni"
+
+#: apps/agrobot/ussd_handler.py:59
+msgid ""
+"Select crop:\n"
+"1. Maize\n"
+"2. Groundnuts\n"
+"3. Cassava\n"
+"0. Back"
+msgstr ""
+"Saleni crop:\n"
+"1. Umumbu\n"
+"2. Amaponda\n"
+"3. Kasava\n"
+"0. Bweleleni"
+
+#: apps/agrobot/ussd_handler.py:82
+msgid ""
+"Sorry, your number is not registered in Ulimi Connect. Contact your Camp "
+"Extension Officer."
+msgstr ""
+"Twalapapata, inamba yenu tayalembwa mu Ulimi Connect. Landeni naba Camp "
+"Extension Officer."
+
+#: apps/authentication/password_validators.py:17
+msgid "This password must contain at least one letter."
+msgstr "Ipaswedi ifwile ukuba na kalata imo."
+
+#: apps/authentication/password_validators.py:22
+msgid "This password must contain at least one digit."
+msgstr "Ipaswedi ifwile ukuba na namba imo."
+
+#: apps/authentication/password_validators.py:27
+msgid "Your password must include at least one letter and one digit."
+msgstr "Ipaswedi yenu ifwile ukuba na kalata imo na namba imo."
+
+#: apps/ussd/services.py:138 apps/ussd/services.py:224
+#: apps/ussd/services.py:246 apps/ussd/services.py:254
+msgid ""
+"Account locked. Contact your\n"
+"Camp Extension Officer for help."
+msgstr ""
+"Akaunti yenu yalekelwa.\n"
+"Landeni naba Camp Extension Officer pakuti amukwafye."
+
+#: apps/ussd/services.py:177
+msgid ""
+"Welcome to Ulimi Connect\n"
+"Please select language:\n"
+"1 English\n"
+"2 Bemba\n"
+"3 Nyanja\n"
+"4 Tonga"
+msgstr ""
+"Mwaiseni ku Ulimi Connect\n"
+"Saleni icitundu:\n"
+"1 English\n"
+"2 Bemba\n"
+"3 Nyanja\n"
+"4 Tonga"
+
+#: apps/ussd/services.py:190
+msgid ""
+"Invalid choice.\n"
+"Welcome to Ulimi Connect\n"
+"Please select language:\n"
+"1 English\n"
+"2 Bemba\n"
+"3 Nyanja\n"
+"4 Tonga"
+msgstr ""
+"Icisankho cimuma.\n"
+"Mwaiseni ku Ulimi Connect\n"
+"Saleni ululimi:\n"
+"1 English\n"
+"2 Bemba\n"
+"3 Nyanja\n"
+"4 Tonga"
+
+#: apps/ussd/services.py:200
+msgid ""
+"Please enter your National\n"
+"Registration Card (NRC) number."
+msgstr "Lembeni inamba yenu ya National Registration Card (NRC)."
+
+#: apps/ussd/services.py:208
+msgid "Invalid NRC format. Please dial again."
+msgstr "NRC fomati mwelemba teyo. Lembeni nakabili."
+
+#: apps/ussd/services.py:214
+msgid ""
+"NRC not found. Contact your\n"
+"Camp Extension Officer to register."
+msgstr ""
+"Tatuisangile NRC. Landeni naba Camp Extension Officer pakuti bamulembe."
+
+#: apps/ussd/services.py:228
+msgid ""
+"PIN not set. Contact your\n"
+"Camp Extension Officer."
+msgstr "PIN taitumike. Landeni naba Camp Extension Officer."
+
+#: apps/ussd/services.py:235
+msgid "Please enter your PIN:"
+msgstr "Lembeni PIN yenu:"
+
+#: apps/ussd/services.py:256
+msgid "Incorrect PIN. Please try again."
+msgstr "PIN mwingisha teyo. Lembeni nakabili."
+
+#: apps/ussd/services.py:261
+msgid ""
+"Your PIN must be changed.\n"
+"Please enter a new PIN:"
+msgstr "Cinjeni PIN. Lembeni PIN yenu iipya:"
+
+#: apps/ussd/services.py:290
+msgid ""
+"PIN changed successfully.\n"
+"Press 1 to continue."
+msgstr "PIN yacinja. Tinikeni 1 pakuti mukonkanyepo."
+
+#: apps/ussd/services.py:293
+msgid "Session expired. Please start again."
+msgstr "Session yapwa. Tampenimo nakabili."
+
+#: apps/ussd/services.py:304
+msgid ""
+"1 Check voucher status\n"
+"2 Check payment status\n"
+"3 Check FISP delivery status\n"
+"4 Check FISP deposit / ATD status\n"
+"5 Change PIN\n"
+"6 Help"
+msgstr ""
+"1 Lebelani status ya voucher\n"
+"2 Lebelani status ya lipilo\n"
+"3 Lebelani status ya delivery ya FISP\n"
+"4 Lebelani status ya deposit / ATD ya FISP\n"
+"5 Lunda PIN\n"
+"6 Ubufwayo"
+
+#: apps/ussd/services.py:349
+msgid "Invalid option.\n"
+msgstr "Option yalubana.\n"
+
+#: apps/ussd/services.py:360
+msgid ""
+"Your FISP Voucher\n"
+"Status: None\n"
+"Redeeming Code: Not yet issued\n"
+"Season: —\n"
+"\n"
+"0 Back"
+msgstr ""
+"Voucher yenu ya FISP\n"
+"Status: Takwaba\n"
+"Redeeming Code: Tayapelwa\n"
+"Season: —\n"
+"\n"
+"0 Bweleleni"
+
+#: apps/ussd/services.py:369
+#, python-format
+msgid ""
+"Redeemed on %(day)s\n"
+"at %(dealer)s.\n"
+"Season: %(season)s\n"
+"\n"
+"0 Back"
+msgstr ""
+"Yalipwa pa %(day)s\n"
+"kwa %(dealer)s.\n"
+"Season: %(season)s\n"
+"\n"
+"0 Bweleleni"
+
+#: apps/ussd/services.py:380
+#, python-format
+msgid ""
+"Your voucher expired on %(date)s.\n"
+"Contact your CEO for assistance.\n"
+"\n"
+"0 Back"
+msgstr ""
+"Voucher yenu yapwa pa %(date)s.\n"
+"Lembelaneni na CEO wenu kuti amukwafye.\n"
+"\n"
+"0 Bweleleni"
+
+#: apps/ussd/services.py:385
+#, python-format
+msgid ""
+"Your FISP Voucher\n"
+"Status: %(status)s\n"
+"Redeeming Code: %(code)s\n"
+"Season: %(season)s\n"
+"\n"
+"0 Back"
+msgstr ""
+"Voucher yenu ya FISP\n"
+"Status: %(status)s\n"
+"Redeeming Code: %(code)s\n"
+"Season: %(season)s\n"
+"\n"
+"0 Bweleleni"
+
+#: apps/ussd/services.py:396 apps/ussd/services.py:433
+msgid ""
+"Invalid option.\n"
+"Use 0 to go back."
+msgstr ""
+"Option yalubana.\n"
+"Sekeleni 0 ukubwelelela."
+
+#: apps/ussd/services.py:406
+msgid ""
+"No payment record found.\n"
+"Contact your Satellite Depot Clerk."
+msgstr ""
+"Takwaba record ya lipilo.\n"
+"Landeni na clerk wa Satellite Depot."
+
+#: apps/ussd/services.py:414
+#, python-format
+msgid ""
+"Your FRA Payment\n"
+"PRCN: %(prcn)s\n"
+"Amount: ZMW %(amount)s\n"
+"Status: %(status)s\n"
+"Date: %(date)s\n"
+msgstr ""
+"Lipilo lenu lya FRA\n"
+"PRCN: %(prcn)s\n"
+"Amount: ZMW %(amount)s\n"
+"Status: %(status)s\n"
+"Date: %(date)s\n"
+
+#: apps/ussd/services.py:427
+#, python-format
+msgid ""
+"Payment failed: %(reason)s / Your Marketing Assistant has been notified."
+msgstr ""
+"Lipilo talyafikile: %(reason)s / Marketing Assistant wenu alebikishiwako."
+
+#: apps/ussd/services.py:429
+msgid ""
+"\n"
+"0 Back"
+msgstr ""
+"\n"
+"0 Bweleleni"
+
+#: apps/ussd/services.py:443
+msgid ""
+"FISP Delivery Status\n"
+"No delivery record found.\n"
+"\n"
+"0 Back"
+msgstr ""
+"Status ya delivery ya FISP\n"
+"Takwaba record ya delivery.\n"
+"\n"
+"0 Bweleleni"
+
+#: apps/ussd/services.py:445
+msgid "FISP Delivery Status"
+msgstr "Status ya delivery ya FISP"
+
+#: apps/ussd/services.py:446 apps/ussd/services.py:478
+#, python-format
+msgid "Season: %(season)s"
+msgstr "Season: %(season)s"
+
+#: apps/ussd/services.py:447
+#, python-format
+msgid "Status: %(status)s"
+msgstr "Status: %(status)s"
+
+#: apps/ussd/services.py:448
+#, python-format
+msgid "Warehouse: %(warehouse)s"
+msgstr "Warehouse: %(warehouse)s"
+
+#: apps/ussd/services.py:452
+#, python-format
+msgid "Expected: %(date)s"
+msgstr "Yalindelelwa: %(date)s"
+
+#: apps/ussd/services.py:457
+msgid "Present your NRC and Redeeming Code to collect."
+msgstr "Leta NRC yenu na Redeeming Code pakulanda."
+
+#: apps/ussd/services.py:458 apps/ussd/services.py:484
+msgid "\n"
+msgstr "\n"
+
+#: apps/ussd/services.py:458 apps/ussd/services.py:484
+msgid ""
+"\n"
+"\n"
+"0 Back"
+msgstr ""
+"\n"
+"\n"
+"0 Bweleleni"
+
+#: apps/ussd/services.py:462
+msgid "Use 0 to go back to main menu."
+msgstr "Sekeleni 0 ukubwela ku menu ikulu."
+
+#: apps/ussd/services.py:472
+msgid ""
+"FISP Deposit / ATD\n"
+"Your ATD has not been issued yet. Contact your Camp Extension Officer.\n"
+"\n"
+"0 Back"
+msgstr ""
+"FISP Deposit / ATD\n"
+"ATD yenu tayafulikila nobe. Landeni naba Camp Extension Officer.\n"
+"\n"
+"0 Bweleleni"
+
+#: apps/ussd/services.py:474
+msgid "CONFIRMED"
+msgstr "YAQINISHIWA"
+
+#: apps/ussd/services.py:474
+msgid "Not yet received"
+msgstr "TAYAPOKELWA"
+
+#: apps/ussd/services.py:477
+msgid "FISP Deposit / ATD"
+msgstr "FISP Deposit / ATD"
+
+#: apps/ussd/services.py:479
+#, python-format
+msgid "ATD Status: %(status)s"
+msgstr "ATD Status: %(status)s"
+
+#: apps/ussd/services.py:480
+#, python-format
+msgid "ATD Reference: %(ref)s"
+msgstr "ATD Reference: %(ref)s"
+
+#: apps/ussd/services.py:481
+#, python-format
+msgid "Deposit: %(dep)s"
+msgstr "Deposit: %(dep)s"
+
+#: apps/ussd/services.py:482
+#, python-format
+msgid "Amount due: ZMW %(amt)s"
+msgstr "Ndalama zofunika: ZMW %(amt)s"
+
+#: apps/ussd/services.py:487
+msgid "Use 0 to go back."
+msgstr "Sekeleni 0 ukubwelelela."
+
+#: apps/ussd/services.py:492 apps/ussd/services.py:507
+msgid ""
+"Ulimi Connect Help\n"
+"1 Contact your CEO\n"
+"2 Contact FRA district office\n"
+"3 About Ulimi Connect\n"
+"0 Back"
+msgstr ""
+"Ubufwayo bwa Ulimi Connect\n"
+"1 Landeni na CEO wenu\n"
+"2 Landeni na ofesi ya FRA ya district\n"
+"3 Ilyashi ilya Ulimi Connect\n"
+"0 Bweleleni"
+
+#: apps/ussd/services.py:501
+msgid ""
+"Contact the FRA district\n"
+"office for FRA matters.\n"
+"\n"
+"0 Back"
+msgstr ""
+"Landeni na ofesi ya FRA ya district\n"
+"pa vinthu vya FRA.\n"
+"\n"
+"0 Bweleleni"
+
+#: apps/ussd/services.py:508
+msgid ""
+"Invalid option.\n"
+"Ulimi Connect Help\n"
+"0 Back"
+msgstr ""
+"Option yalubana.\n"
+"Ubufwayo bwa Ulimi Connect\n"
+"0 Bweleleni"
+
+#: apps/ussd/services.py:523
+msgid "Please enter your current PIN:"
+msgstr "Lembeni PIN yenu yapano:"
+
+#: apps/ussd/services.py:530
+msgid "Please enter a new 4 digit PIN:"
+msgstr "Lembeni PIN yenu iipya ya manambala 4:"
+
+#: apps/ussd/services.py:539
+msgid "Please confirm your new PIN:"
+msgstr "Tebuleni PIN yenu iipya:"
+
+msgid "Welcome, %(name)s"
+msgstr "Mwaiseni, %(name)s"

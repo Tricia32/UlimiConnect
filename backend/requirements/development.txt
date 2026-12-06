@@ -1,0 +1,14 @@
+﻿-r base.txt
+
+# Testing stack
+pytest==8.3
+pytest-django==4.10
+pytest-asyncio==0.25
+pytest-xdist==3.6
+pytest-cov==6.1
+factory-boy==3.3
+faker==33.3
+model-bakery==1.20
+freezegun==1.5
+responses>=0.25.8,<0.26
+coverage==7.6

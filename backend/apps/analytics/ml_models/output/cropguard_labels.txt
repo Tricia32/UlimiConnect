@@ -1,0 +1,4 @@
+Gray Leaf Spot (Maize)
+Common Rust (Maize)
+Healthy (Maize)
+Northern Leaf Blight (Maize)

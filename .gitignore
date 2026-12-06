@@ -1,0 +1,45 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.sqlite3
+.venv/
+venv/
+.pytest_cache/
+.coverage
+htmlcov/
+backend/logs/
+backend/media/
+backend/.local_media/
+backend/staticfiles/
+
+# Environment files (keep the template)
+.env
+.env.*
+!.env.example
+
+# Flutter / Dart
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+build/
+mobile/**/android/.gradle/
+mobile/**/android/local.properties
+mobile/**/ios/Pods/
+mobile/**/ios/.symlinks/
+
+# CropGuard training data and large generated models
+PlantVillage*/
+cropguard_env/
+cropguard_output/
+backend/apps/analytics/ml_models/*.pkl
+backend/apps/analytics/ml_models/*.csv
+backend/apps/analytics/ml_models/output/*.keras
+
+# Editors and OS
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db

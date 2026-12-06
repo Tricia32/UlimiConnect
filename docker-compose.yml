@@ -1,0 +1,46 @@
+# Local stack: PostGIS, Redis and the Django API.
+# Start with: docker compose up --build
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    environment:
+      POSTGRES_DB: ulimiconnect
+      POSTGRES_USER: ulimiconnect
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-ulimiconnect-dev}
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ulimiconnect -d ulimiconnect"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    command: >
+      sh -c "python manage.py migrate &&
+             python manage.py runserver 0.0.0.0:8000"
+    environment:
+      DJANGO_SETTINGS_MODULE: config.settings.development
+      USE_POSTGIS_DEV: "1"
+      DB_NAME: ulimiconnect
+      DB_USER: ulimiconnect
+      DB_PASSWORD: ${DB_PASSWORD:-ulimiconnect-dev}
+      DB_HOST: db
+      DB_PORT: "5432"
+      REDIS_URL: redis://redis:6379/0
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+
+volumes:
+  db_data:

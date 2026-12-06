@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "1090100502832",
+    "project_id": "agrochain-44bdf",
+    "storage_bucket": "agrochain-44bdf.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1090100502832:android:c83a7e5ae0849fab79a8f5",
+        "android_client_info": {
+          "package_name": "com.agrochain.farmer"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBDY56rWXoBARkwf6FYtRfyGDtIBCio4JM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1090100502832:android:d5434844e5af49d079a8f5",
+        "android_client_info": {
+          "package_name": "com.example.agrochain_farmer"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBDY56rWXoBARkwf6FYtRfyGDtIBCio4JM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

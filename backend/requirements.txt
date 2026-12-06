@@ -1,0 +1,3 @@
+# Ulimi Connect backend dependency entrypoint
+
+-r requirements/base.txt
