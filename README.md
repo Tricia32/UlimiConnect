@@ -4,6 +4,8 @@ Ulimi Connect lets smallholder farmers in Zambia list their produce and sell dir
 
 The product requirements are in [PRD.md](PRD.md). The original feasibility study is `Ulimi Connect Feasibility Study.pdf`.
 
+For step-by-step startup, Android app access and demo sign-in, see [Setup and sign-in](SETUP_AND_SIGN_IN.md).
+
 ## What is in this repository
 
 | Path | What it is |
