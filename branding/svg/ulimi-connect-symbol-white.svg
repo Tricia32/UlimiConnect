@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="title">
+  <title id="title">Ulimi Connect symbol (white)</title>
+  <g id="symbol" fill="#FFFFFF">
+    <path d="M 211 24.5 H 158 A 73.5 73.5 0 0 0 158 171.5 H 211 A 16.5 16.5 0 0 0 211 138.5 H 158 A 40.5 40.5 0 0 1 158 57.5 H 211 A 16.5 16.5 0 0 0 211 24.5 Z"/>
+    <path d="M 28.5 41 A 16.5 16.5 0 0 1 61.5 41 V 158 A 40.5 40.5 0 0 0 129.7 187.5 H 169.3 A 73.5 73.5 0 0 1 28.5 158 Z"/>
+    <path d="M 141.5 122.5 V 98 A 16.5 16.5 0 0 1 174.5 98 V 122.5 Z"/>
+  </g>
+</svg>

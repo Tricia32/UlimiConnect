@@ -229,7 +229,7 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
                   padding: const EdgeInsets.fromLTRB(28, 64, 28, 48),
                   child: Column(
                     children: [
-                      const UlimiLogo(size: 72),
+                      const UlimiLogo(size: 72, onDark: true),
                       const SizedBox(height: 24),
                       Text(
                         localization.t('login.appName'),

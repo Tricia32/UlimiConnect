@@ -10,6 +10,7 @@ The product requirements are in [PRD.md](PRD.md). The original feasibility study
 |---|---|
 | [backend/](backend/) | Django REST API, USSD and SMS, background tasks |
 | [mobile/ulimi_connect/](mobile/ulimi_connect/) | Flutter app for farmers |
+| [branding/](branding/) | Master SVG/PNG logos, app tiles, and brand guidelines |
 | [docker-compose.yml](docker-compose.yml) | Local PostGIS, Redis and API |
 
 The code was derived from the AgroChain platform. Its Food Reserve Agency (FRA) and Farmer Input Support Programme (FISP) features were removed: vouchers, depots, produce intake, delivery documents, vendor contracts, payment batches and official reports. The farmer registry, OTP sign-in, market prices, notifications, USSD, payments, CropGuard, FarmerScore, the WhatsApp bot and the payment ledger were kept and pointed at the marketplace.
@@ -114,6 +115,5 @@ See [mobile/ulimi_connect/README.md](mobile/ulimi_connect/README.md). The app co
 
 - **Africa's Talking**: create an account, set `AFRICASTALKING_*`, and register a USSD code that points at `/ussd/callback/`.
 - **Firebase**: the app still carries the AgroChain Firebase configuration. Create a project for `com.ulimiconnect.farmer` and replace it. See the mobile README.
-- **Branding**: replace the splash logo and launcher icons in the app.
 - **Translations**: the new USSD selling menus are in English only. Bemba, Nyanja and Tonga translations for them need adding to `backend/locale/`.
 - **Secrets**: set a real `DJANGO_SECRET_KEY` and the other values in `backend/.env.example`.

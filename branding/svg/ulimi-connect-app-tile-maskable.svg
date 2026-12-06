@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="title">
+  <title id="title">Ulimi Connect app tile (maskable safe zone)</title>
+  <rect width="256" height="256" fill="#1B6B2A"/>
+  <g id="symbol" transform="translate(58.88, 58.88) scale(0.54)">
+    <path fill="#E8B930" d="M 211 24.4 H 158 A 73.6 73.6 0 0 0 158 171.6 H 211 A 16.6 16.6 0 0 0 211 138.4 H 158 A 40.4 40.4 0 0 1 158 57.6 H 211 A 16.6 16.6 0 0 0 211 24.4 Z"/>
+    <path fill="#FFFFFF" d="M 28.4 41 A 16.6 16.6 0 0 1 61.6 41 V 158 A 40.4 40.4 0 0 0 129.5 187.6 H 169.4 A 73.6 73.6 0 0 1 28.4 158 Z"/>
+    <path fill="#FFFFFF" d="M 141.4 122.4 V 98 A 16.6 16.6 0 0 1 174.6 98 V 122.4 Z"/>
+  </g>
+</svg>

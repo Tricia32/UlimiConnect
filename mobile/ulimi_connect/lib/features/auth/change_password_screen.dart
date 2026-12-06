@@ -124,7 +124,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                   padding: const EdgeInsets.fromLTRB(28, 48, 28, 36),
                   child: Column(
                   children: [
-                    const UlimiLogo(size: 60),
+                    const UlimiLogo(size: 60, onDark: true),
                     const SizedBox(height: 16),
                     Container(
                       width: 72,

@@ -6,13 +6,14 @@ import 'tts_service.dart';
 
 /// Ulimi Connect brand logo used on auth screens.
 class UlimiLogo extends StatelessWidget {
-  const UlimiLogo({super.key, this.size = 80});
+  const UlimiLogo({super.key, this.size = 80, this.onDark = false});
 
   final double size;
+  final bool onDark;
 
   @override
   Widget build(BuildContext context) => Image.asset(
-    'assets/splash_logo.png',
+    onDark ? 'assets/logo_on_dark.png' : 'assets/splash_logo.png',
     width: size,
     height: size,
     fit: BoxFit.contain,
