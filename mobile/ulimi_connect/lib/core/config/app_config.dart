@@ -1,11 +1,14 @@
 /// Build-time configuration for the Ulimi Connect app.
 ///
-/// Override for local/staging:
-///   flutter run --dart-define=BASE_URL=http://10.0.2.2:8000/api/v1
+/// The default targets a backend on the development computer, reached from a
+/// USB phone or an emulator after `adb reverse tcp:8000 tcp:8000`.
+///
+/// Override for staging or a backend on another host:
+///   flutter run --dart-define=BASE_URL=https://example.com/api/v1
 class AppConfig {
   AppConfig._();
 
-  static const String _defaultApiBase = 'http://10.0.2.2:8000/api/v1';
+  static const String _defaultApiBase = 'http://127.0.0.1:8000/api/v1';
 
   static const String baseUrl = String.fromEnvironment(
     'BASE_URL',

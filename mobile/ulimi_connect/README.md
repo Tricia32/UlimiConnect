@@ -25,7 +25,7 @@ flutter pub get
 flutter run --dart-define=BASE_URL=http://127.0.0.1:8000/api/v1
 ```
 
-Start the backend first and connect an Android emulator or a USB-debugging-enabled phone. `adb reverse` forwards the device's port 8000 to the computer. The app defaults to `10.0.2.2`, but that host is not allowed by the backend's default development settings. See the [setup and sign-in guide](../../SETUP_AND_SIGN_IN.md) for full steps and demo credentials.
+Start the backend first and connect an Android emulator or a USB-debugging-enabled phone. `adb reverse` forwards the device's port 8000 to the computer. The app defaults to `http://127.0.0.1:8000/api/v1`, so after `adb reverse` a plain `flutter run` reaches the local backend. See the [setup and sign-in guide](../../SETUP_AND_SIGN_IN.md) for full steps and demo credentials.
 
 ## Checks
 

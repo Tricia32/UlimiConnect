@@ -67,10 +67,10 @@ For either option, check that the API documentation page opens on the computer a
    ```sh
    cd mobile/ulimi_connect
    flutter pub get
-   flutter run --dart-define=BASE_URL=http://127.0.0.1:8000/api/v1
+   flutter run
    ```
 
-   Flutter builds and launches the app on the selected device. Keep this terminal open. `adb reverse` makes `127.0.0.1:8000` on the Android device reach the backend on your computer; repeat the command after reconnecting the device if necessary. Press `q` in the Flutter terminal to stop the app.
+   The app talks to `http://127.0.0.1:8000/api/v1` by default; pass `--dart-define=BASE_URL=...` only to use a backend elsewhere. Flutter builds and launches the app on the selected device. Keep this terminal open. `adb reverse` makes `127.0.0.1:8000` on the Android device reach the backend on your computer; repeat the command after reconnecting the device if necessary. Press `q` in the Flutter terminal to stop the app.
 
 ## Sign in to the farmer app
 
@@ -86,7 +86,7 @@ Demo accounts and the permissive OTP setting are for local development only. Run
 
 ## If something does not work
 
-- **App cannot reach the server:** confirm the backend is running, visit the API docs on the computer, check `adb devices`, and run `adb reverse tcp:8000 tcp:8000` again. Use the `BASE_URL` command above; the app's default Android-emulator address is not in the backend's default allowed hosts.
+- **App cannot reach the server:** confirm the backend is running, visit the API docs on the computer, check `adb devices`, and run `adb reverse tcp:8000 tcp:8000` again. A message such as "Cannot reach the server" on the phone means the app cannot reach your computer, not that the phone is offline. If the server address was changed in the app's settings, reset it to the default there.
 - **Device is missing:** start the emulator or approve USB debugging on the phone; run `flutter doctor`, `flutter devices`, and `adb devices`.
 - **Sign-in fails:** confirm `seed_demo_data` completed, use the farmer NRC and password exactly, and request an OTP before entering the six-digit code. The permissive OTP behavior applies only when enabled in development settings.
 - **Port 8000 is in use:** stop the other process or choose another host port and update both sides of `adb reverse` and `BASE_URL` consistently.

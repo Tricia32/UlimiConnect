@@ -189,7 +189,7 @@ class ErrorHandler {
     // Network layer ----------------------------------------------------------
     if (error is SocketException) {
       return AppException.network(
-        'No internet connection. Please check your network and try again.',
+        'Cannot reach the server. Please check your connection and try again.',
         error: error,
         stackTrace: stackTrace,
       );

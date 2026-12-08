@@ -21,6 +21,8 @@ _configured_ngrok_host = (
 ALLOWED_HOSTS = [
     "localhost",
     "127.0.0.1",
+    # Android emulator's alias for the development computer.
+    "10.0.2.2",
     _configured_ngrok,
     _configured_ngrok_host,
     ".ngrok-free.dev",
