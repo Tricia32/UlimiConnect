@@ -4,9 +4,10 @@ set -eu
 echo "==> Ensuring PostGIS extension is enabled (if database is reachable)..."
 python - <<'PY'
 import os
+import re
 import sys
 
-db_url = os.getenv("DATABASE_URL", "").strip()
+db_url = re.sub(r"\s+", "", os.getenv("DATABASE_URL", ""))
 if db_url:
     try:
         import psycopg

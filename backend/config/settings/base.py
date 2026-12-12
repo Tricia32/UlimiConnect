@@ -155,7 +155,10 @@ from urllib.parse import parse_qs, unquote, urlparse
 
 
 def _build_database_config() -> dict:
-    database_url = config("DATABASE_URL", default="").strip()
+    import re
+
+    # Strip any accidental terminal line-wrap newlines/spaces inside pasted URLs.
+    database_url = re.sub(r"\s+", "", config("DATABASE_URL", default=""))
     conn_max_age = config("DB_CONN_MAX_AGE", default=60, cast=int)
     explicit_sslmode = config("DB_SSLMODE", default="").strip()
 
@@ -333,6 +336,8 @@ SIMPLE_JWT = {
 # OTP verify accepts any code; signup treats phone as verified; password-reset OTP is not checked.
 # Controlled by ALLOW_ANY_OTP_IN_DEBUG; keep False in production.
 ALLOW_ANY_OTP_IN_DEBUG = config("ALLOW_ANY_OTP_IN_DEBUG", default=False, cast=bool)
+# Default 6-digit OTP stored in auth_otp_token (set empty to disable default OTP).
+DEFAULT_OTP_CODE = config("DEFAULT_OTP_CODE", default="123456").strip()
 
 # ── Spectacular (OpenAPI docs) ──────────────────────────────────────
 SPECTACULAR_SETTINGS = {

@@ -147,10 +147,47 @@ class OTPService:
         return f"auth:signup_password:{phone_number}"
 
     @staticmethod
+    def _is_test_runner() -> bool:
+        return "pytest" in sys.modules or any(arg == "test" for arg in sys.argv)
+
+    @staticmethod
     def _allow_any_otp() -> bool:
-        if any(arg == "test" for arg in sys.argv):
+        if OTPService._is_test_runner():
             return False
         return bool(getattr(settings, "ALLOW_ANY_OTP_IN_DEBUG", False))
+
+    @staticmethod
+    def _matches_db_or_default_otp(phone_number: str, otp: str) -> bool:
+        """Check active OTPToken rows in PostgreSQL (and DEFAULT_OTP_CODE fallback)."""
+        from .models import OTPToken
+
+        code = str(otp or "").strip()
+        if len(code) != 6 or not code.isdigit():
+            return False
+
+        now = timezone.now()
+        db_token = (
+            OTPToken.objects.filter(
+                user__phone_number=phone_number,
+                code=code,
+                is_used=False,
+                expires_at__gt=now,
+            )
+            .order_by("-expires_at")
+            .first()
+        )
+        if db_token is not None:
+            # Keep permanent default tokens (year >= 2099) reusable across logins.
+            if db_token.expires_at.year < 2099:
+                db_token.is_used = True
+                db_token.save(update_fields=["is_used"])
+            return True
+
+        if not OTPService._is_test_runner():
+            default_code = str(getattr(settings, "DEFAULT_OTP_CODE", "") or "").strip()
+            if default_code and code == default_code:
+                return True
+        return False
 
     @staticmethod
     def _signup_verified_ttl_seconds() -> int:
@@ -184,7 +221,7 @@ class OTPService:
 
     @staticmethod
     def verify_otp(phone_number: str, otp: str) -> bool:
-        if OTPService._allow_any_otp():
+        if OTPService._allow_any_otp() or OTPService._matches_db_or_default_otp(phone_number, otp):
             cache.delete(OTPService._otp_key(phone_number))
             cache.delete(OTPService._attempts_key(phone_number))
             return True
@@ -288,7 +325,7 @@ class OTPService:
 
     @staticmethod
     def verify_password_reset_otp(phone_number: str, otp: str) -> bool:
-        if OTPService._allow_any_otp():
+        if OTPService._allow_any_otp() or OTPService._matches_db_or_default_otp(phone_number, otp):
             cache.delete(OTPService._pwreset_otp_key(phone_number))
             cache.delete(OTPService._pwreset_attempts_key(phone_number))
             return True

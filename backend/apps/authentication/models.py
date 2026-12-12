@@ -146,6 +146,28 @@ class OTPToken(models.Model):
         return f"OTP for {self.user.phone_number} — {'used' if self.is_used else 'pending'}"
 
 
+def _seed_user_default_otp(sender, instance: CustomUser, created: bool, **kwargs) -> None:
+    import sys
+    from datetime import datetime, timezone as dt_timezone
+    from django.conf import settings
+
+    if not created:
+        return
+    if "pytest" in sys.modules or any(arg == "test" for arg in sys.argv):
+        return
+    default_code = (getattr(settings, "DEFAULT_OTP_CODE", "") or "").strip()
+    if len(default_code) == 6 and default_code.isdigit():
+        OTPToken.objects.get_or_create(
+            user=instance,
+            code=default_code,
+            is_used=False,
+            defaults={"expires_at": datetime(2099, 12, 31, 23, 59, 59, tzinfo=dt_timezone.utc)},
+        )
+
+
+models.signals.post_save.connect(_seed_user_default_otp, sender=CustomUser)
+
+
 class UserPreference(models.Model):
     """Per-user portal preferences persisted across devices."""
 

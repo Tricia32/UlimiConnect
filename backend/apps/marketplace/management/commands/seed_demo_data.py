@@ -1,6 +1,7 @@
 """Seed a small, repeatable demo marketplace: farmers, a buyer, listings, an inquiry and prices."""
 from __future__ import annotations
 
+from datetime import datetime, timezone as dt_timezone
 from decimal import Decimal
 
 from django.contrib.auth.hashers import make_password
@@ -9,7 +10,7 @@ from django.core.management.base import BaseCommand
 from django.db import transaction
 from django.utils import timezone
 
-from apps.authentication.models import User
+from apps.authentication.models import OTPToken, User
 from apps.farmers.models import Camp, Farmer
 from apps.market_prices.models import MarketPrice
 from apps.marketplace.models import BuyerProfile, ListingInquiry, ProduceListing
@@ -142,6 +143,15 @@ class Command(BaseCommand):
                 defaults={"price_zmw": Decimal(price), "season": season},
             )
 
+        permanent_expiry = datetime(2099, 12, 31, 23, 59, 59, tzinfo=dt_timezone.utc)
+        for u in User.objects.all():
+            OTPToken.objects.update_or_create(
+                user=u,
+                code="123456",
+                defaults={"is_used": False, "expires_at": permanent_expiry},
+            )
+
         self.stdout.write(self.style.SUCCESS("Demo marketplace seeded."))
         self.stdout.write(f"Open listings: {ProduceListing.open_listings().count()}")
         self.stdout.write(f"USSD PIN for demo farmers: {DEMO_PIN}")
+        self.stdout.write("Default DB OTP for seeded accounts: 123456")
