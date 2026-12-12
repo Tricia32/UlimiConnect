@@ -1225,6 +1225,7 @@ class TestPermissions(TestCase, AuthenticationTestMixin):
             [
                 "buyer",
                 "camp_extension_officer",
+                "driver",
                 "farmer",
                 "farmer_cooperative_leader",
                 "moderator",

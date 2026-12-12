@@ -5,7 +5,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/api_url_service.dart';
 import '../../core/biometric_service.dart';
+import '../../core/config/app_config.dart';
 import '../../core/farmer_app_controller.dart';
 import '../../core/formatters/nrc_formatter.dart';
 import '../../core/l10n/farmer_localization.dart';
@@ -29,6 +31,7 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
   final _otpCtrl = TextEditingController();
   final _otpFocusNode = FocusNode();
   bool _otpSent = false;
+  bool _driverLogin = false;
   bool _obscurePassword = true;
   String? _error;
   bool _biometricAvailable = false;
@@ -163,7 +166,7 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
     final identifier = _identifierCtrl.text.trim();
     final password = _passwordCtrl.text;
 
-    if (!_isValidIdentifier(identifier)) {
+    if ((!_driverLogin && !_isValidIdentifier(identifier)) || (_driverLogin && identifier.isEmpty)) {
       setState(() => _error = localization.t('login.invalidNrc'));
       return;
     }
@@ -279,22 +282,35 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
                       const SizedBox(height: 28),
 
                       if (!_otpSent) ...[
+                        Material(
+                          type: MaterialType.transparency,
+                          child: SwitchListTile(
+                            contentPadding: EdgeInsets.zero,
+                            title: const Text('Sign in as a driver'),
+                            value: _driverLogin,
+                            onChanged: (value) => setState(() {
+                              _driverLogin = value;
+                              _identifierCtrl.clear();
+                              _error = null;
+                            }),
+                          ),
+                        ),
                         Text(
-                          localization.t('login.nrcNumber'),
+                          _driverLogin ? 'Phone number or email' : localization.t('login.nrcNumber'),
                           style: const TextStyle(fontSize: 15, color: Color(0xFF5F7BA0)),
                         ),
                         const SizedBox(height: 12),
                         TextField(
                           controller: _identifierCtrl,
-                          keyboardType: TextInputType.number,
-                          inputFormatters: [
+                          keyboardType: _driverLogin ? TextInputType.emailAddress : TextInputType.number,
+                          inputFormatters: _driverLogin ? [] : [
                             FilteringTextInputFormatter.digitsOnly,
                             NrcInputFormatter(),
                           ],
                           autocorrect: false,
-                          onChanged: _handleIdentifierChanged,
+                          onChanged: _driverLogin ? null : _handleIdentifierChanged,
                           decoration: _inputDeco(
-                            hint: localization.t('login.enterNrcNumber'),
+                            hint: _driverLogin ? 'Enter phone number or email' : localization.t('login.enterNrcNumber'),
                             prefix: const Padding(
                               padding: EdgeInsets.symmetric(horizontal: 14),
                               child: Icon(Icons.person_outline_rounded, color: AgroColors.primary),
@@ -387,8 +403,8 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
                             ),
                           ),
                         ),
-                        SizedBox(
-                          height: 0,
+                        // Keep keyboard focus while only the six boxes paint digits.
+                        Offstage(
                           child: TextField(
                             controller: _otpCtrl,
                             focusNode: _otpFocusNode,
@@ -565,13 +581,23 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
                         ),
                       ],
                       if (!_otpSent)
-                        const Padding(
-                          padding: EdgeInsets.only(top: 24),
+                        Padding(
+                          padding: const EdgeInsets.only(top: 20),
                           child: Center(
-                            child: Text(
-                              'Ulimi Connect',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(fontSize: 12, color: Color(0xFF6E83A1)),
+                            child: TextButton.icon(
+                              onPressed: () => _showServerSwitchDialog(context),
+                              icon: const Icon(
+                                Icons.cloud_outlined,
+                                size: 16,
+                                color: Color(0xFF6E83A1),
+                              ),
+                              label: Text(
+                                'Server: ${_displayHost(context.watch<FarmerAppController>().currentApiBaseUrl)}',
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  color: Color(0xFF6E83A1),
+                                ),
+                              ),
                             ),
                           ),
                         ),
@@ -581,6 +607,99 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+
+  String _displayHost(String rawUrl) {
+    final uri = Uri.tryParse(rawUrl);
+    if (uri == null || uri.host.isEmpty) return rawUrl;
+    return uri.hasPort ? '${uri.host}:${uri.port}' : uri.host;
+  }
+
+  void _showServerSwitchDialog(BuildContext context) {
+    final appCtrl = context.read<FarmerAppController>();
+    final urlCtrl = TextEditingController(text: appCtrl.currentApiBaseUrl);
+
+    unawaited(
+      showDialog<void>(
+        context: context,
+        builder: (dialogCtx) => AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          title: const Text('Backend Server (NeonDB)'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Choose or enter the Ulimi Connect API URL:',
+                style: TextStyle(fontSize: 13, color: Color(0xFF6E83A1)),
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  ActionChip(
+                    label: const Text('Render Cloud'),
+                    onPressed: () => urlCtrl.text = AppConfig.productionApiBase,
+                  ),
+                  ActionChip(
+                    label: const Text('Local USB (127.0.0.1)'),
+                    onPressed: () => urlCtrl.text = AppConfig.localApiBase,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: urlCtrl,
+                keyboardType: TextInputType.url,
+                decoration: InputDecoration(
+                  hintText: AppConfig.productionApiBase,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 12,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogCtx).pop(),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () async {
+                final candidate = urlCtrl.text.trim();
+                final messenger = ScaffoldMessenger.of(context);
+                final dialogNav = Navigator.of(dialogCtx);
+                if (!ApiUrlService.isValidUrl(candidate)) {
+                  messenger.showSnackBar(
+                    const SnackBar(
+                      content: Text('Enter a valid http:// or https:// URL'),
+                      backgroundColor: AgroColors.error,
+                    ),
+                  );
+                  return;
+                }
+                final saved = await appCtrl.updateApiBaseUrl(candidate);
+                dialogNav.pop();
+                if (mounted) {
+                  messenger.showSnackBar(
+                    SnackBar(content: Text('Server set to $saved')),
+                  );
+                }
+              },
+              child: const Text('Save'),
+            ),
+          ],
         ),
       ),
     );

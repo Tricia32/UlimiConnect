@@ -7,6 +7,7 @@ import 'package:path_provider/path_provider.dart';
 
 import 'api_client.dart';
 import 'api_config.dart';
+import 'api_url_service.dart';
 import 'network/sync_service.dart';
 import 'secure_local_store.dart';
 import 'storage/offline_queue.dart';
@@ -547,9 +548,17 @@ class FarmerAppController extends ChangeNotifier {
           return data.whereType<Map<String, dynamic>>().map((m) =>
               m.map(MapEntry.new),).toList();
         }
-        if (data is Map && data['results'] is List) {
-          return (data['results'] as List).whereType<Map<String, dynamic>>().map((m) =>
-              m.map(MapEntry.new),).toList();
+        if (data is Map) {
+          final exchange = data['exchange_prices'];
+          final local = data['results'];
+          return [
+            if (exchange is List)
+              ...exchange.whereType<Map<String, dynamic>>(),
+            if (local is List)
+              ...local.whereType<Map<String, dynamic>>().where(
+                    (row) => row['open_market_price'] != 0,
+                  ),
+          ];
         }
       }
     } on Exception catch (e) {
@@ -830,6 +839,8 @@ class FarmerAppController extends ChangeNotifier {
 
   String _normalizePhone(String value) {
     final trimmed = value.trim().replaceAll(RegExp(r'\s+'), '');
+    if (trimmed.startsWith('0')) return '+260${trimmed.substring(1)}';
+    if (trimmed.startsWith('260')) return '+$trimmed';
     return trimmed.startsWith('+') ? trimmed : '+$trimmed';
   }
 
@@ -844,6 +855,23 @@ class FarmerAppController extends ChangeNotifier {
       return _normalizeNrc(trimmed);
     }
     return _normalizePhone(trimmed);
+  }
+
+  String get currentApiBaseUrl => api.baseUrl;
+
+  Future<String> updateApiBaseUrl(String url) async {
+    final normalized = await ApiUrlService.setApiUrl(url);
+    api.setBaseUrl(normalized);
+    notifyListeners();
+    return normalized;
+  }
+
+  Future<String> resetApiBaseUrl() async {
+    await ApiUrlService.resetToDefault();
+    final fallback = ApiUrlService.getDefaultUrl();
+    api.setBaseUrl(fallback);
+    notifyListeners();
+    return fallback;
   }
 
   Future<void> _persistSession() async {

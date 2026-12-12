@@ -25,7 +25,12 @@ RUN pip install --upgrade pip \
     && pip install --retries 10 --timeout 120 -r /tmp/requirements/production.txt
 
 COPY backend /app
+RUN chmod +x /app/entrypoint.sh \
+    && DJANGO_SETTINGS_MODULE=config.settings.production \
+       DJANGO_SECRET_KEY=collectstatic-build-key \
+       ALLOWED_HOSTS=localhost \
+       python manage.py collectstatic --noinput
 
 EXPOSE 8000
 
-CMD ["gunicorn", "config.wsgi:application", "--bind", "0.0.0.0:8000"]
+CMD ["/app/entrypoint.sh"]

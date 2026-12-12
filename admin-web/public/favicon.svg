@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="title">
+  <title id="title">Ulimi Connect favicon</title>
+  <rect width="256" height="256" rx="56" fill="#1B6B2A"/>
+  <g id="symbol" transform="translate(40.96, 40.96) scale(0.68)">
+    <path fill="#E8B930" d="M 211 24.3 H 158 A 73.7 73.7 0 0 0 158 171.7 H 211 A 16.7 16.7 0 0 0 211 138.3 H 158 A 40.3 40.3 0 0 1 158 57.7 H 211 A 16.7 16.7 0 0 0 211 24.3 Z"/>
+    <path fill="#FFFFFF" d="M 28.3 41 A 16.7 16.7 0 0 1 61.7 41 V 158 A 40.3 40.3 0 0 0 125.6 190.7 H 168 A 73.7 73.7 0 0 1 28.3 158 Z"/>
+    <path fill="#FFFFFF" d="M 141.3 119.3 V 98 A 16.7 16.7 0 0 1 174.7 98 V 119.3 Z"/>
+  </g>
+</svg>

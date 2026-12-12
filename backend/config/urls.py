@@ -5,7 +5,7 @@ Ulimi Connect root URL configuration.
 from django.conf import settings
 from django.conf.urls.static import static
 from django.contrib import admin
-from django.http import HttpResponse
+from django.http import HttpResponse, JsonResponse
 from django.urls import include, path
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 
@@ -20,8 +20,13 @@ def root_view(request):
     )
 
 
+def healthz_view(request):
+    return JsonResponse({"status": "ok"})
+
+
 urlpatterns = [
     path("", root_view, name="root"),
+    path("healthz/", healthz_view, name="healthz"),
     # ── Africa's Talking USSD (no /api prefix) ───────────────────────
     path("ussd/", include("apps.ussd.urls")),
     # ── Admin ──────────────────────────────────────────────────────
@@ -47,6 +52,8 @@ urlpatterns = [
     path("api/v1/", include("apps.farmers.urls")),
     path("api/v1/", include("apps.payments.urls")),
     path("api/v1/marketplace/", include("apps.marketplace.urls")),
+    path("api/v1/operations/", include("apps.deliveries.ops_urls")),
+    path("api/v1/deliveries/", include("apps.deliveries.urls")),
     path("api/v1/analytics/", include("apps.analytics.urls")),
     path("api/v1/blockchain/", include("apps.blockchain.urls")),
     path("api/v1/cropguard/", include("apps.cropguard.urls")),

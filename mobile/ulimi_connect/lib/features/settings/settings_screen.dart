@@ -320,10 +320,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
           TextButton(
             onPressed: () async {
-              await ApiUrlService.resetToDefault();
-              controller.text = ApiUrlService.getDefaultUrl();
-              if (context.mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
+              final appCtrl = context.read<FarmerAppController>();
+              final messenger = ScaffoldMessenger.of(context);
+              final fallback = await appCtrl.resetApiBaseUrl();
+              controller.text = fallback;
+              if (mounted) {
+                setState(() => _currentApiUrl = fallback);
+                messenger.showSnackBar(
                   SnackBar(content: Text(localization.t('settings.serverResetSuccess'))),
                 );
               }
@@ -333,41 +336,28 @@ class _SettingsScreenState extends State<SettingsScreen> {
           TextButton(
             onPressed: () async {
               final newUrl = controller.text.trim();
-              
+              final appCtrl = context.read<FarmerAppController>();
+              final navigator = Navigator.of(context);
+              final messenger = ScaffoldMessenger.of(context);
+
               if (!ApiUrlService.isValidUrl(newUrl)) {
-                if (context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(localization.t('settings.invalidUrl')),
-                      backgroundColor: AgroColors.error,
-                    ),
-                  );
-                }
+                messenger.showSnackBar(
+                  SnackBar(
+                    content: Text(localization.t('settings.invalidUrl')),
+                    backgroundColor: AgroColors.error,
+                  ),
+                );
                 return;
               }
-              
-              await ApiUrlService.setApiUrl(newUrl);
-              
-              if (context.mounted) {
-                Navigator.pop(context);
-                setState(() => _currentApiUrl = newUrl);
-                
-                unawaited(showDialog(
-                  context: context,
-                  builder: (_) => AlertDialog(
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    title: Text(localization.t('settings.restartRequiredTitle')),
-                    content: Text(localization.t('settings.restartRequiredMessage')),
-                    actions: [
-                      TextButton(
-                        onPressed: () => Navigator.pop(context),
-                        child: Text(localization.t('common.ok')),
-                      ),
-                    ],
-                  ),
-                ),);
+
+              final normalized = await appCtrl.updateApiBaseUrl(newUrl);
+
+              if (mounted) {
+                navigator.pop();
+                setState(() => _currentApiUrl = normalized);
+                messenger.showSnackBar(
+                  SnackBar(content: Text('Connected to $normalized')),
+                );
               }
             },
             child: Text(localization.t('common.save')),

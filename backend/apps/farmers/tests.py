@@ -3,6 +3,7 @@ from __future__ import annotations
 from datetime import date, timedelta
 from decimal import Decimal
 from unittest.mock import patch
+from uuid import uuid4
 
 from django.contrib.auth import get_user_model
 from django.conf import settings
@@ -19,7 +20,7 @@ from apps.farmers.services import (  # type: ignore
     FarmerService,
     InvalidNRCError,
 )
-from apps.market_prices.models import MarketPrice
+from apps.market_prices.models import MarketPrice, ZamaceQuote
 from apps.marketplace.models import ListingInquiry, ProduceListing
 from apps.payments.models import PaymentRecord
 
@@ -997,10 +998,20 @@ class TestFarmerDashboardAPI(TestCase, FarmerFactoryMixin):
         )
 
     def test_market_prices_endpoint_returns_crop_cards(self):
+        ZamaceQuote.objects.create(
+            id=uuid4(), commodity="maize", location="Kabwe", grade="A",
+            observed_on=timezone.localdate(), zmw_per_tonne=5000,
+            quantity_tonnes=200, in_spot_feed=True,
+        )
         self.client.force_authenticate(self.farmer_user)
 
         response = self.client.get("/api/v1/farmers/me/market-prices/")
 
         self.assertEqual(response.status_code, 200)
+        exchange = response.data["exchange_prices"]
+        self.assertEqual(len(exchange), 1)
+        self.assertEqual(exchange[0]["zmw_per_50kg"], "250.00")
+        self.assertEqual(exchange[0]["source"], "ZAMACE")
+        self.assertNotIn("open_market_price", exchange[0])
         self.assertGreaterEqual(len(response.data["crops"]), 1)
         self.assertEqual(response.data["selectedCrop"], "Maize")

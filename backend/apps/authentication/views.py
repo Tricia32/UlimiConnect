@@ -67,7 +67,7 @@ from .google_oauth import get_or_create_user_from_google, verify_google_id_token
 
 # Farmers and buyers register with a phone number (their email may be an internal
 # placeholder), so their one-time codes go by SMS. Staff receive codes by email.
-SMS_OTP_ROLES = {"farmer", "buyer"}
+SMS_OTP_ROLES = {"farmer", "buyer", "driver"}
 
 
 class MeView(APIView):

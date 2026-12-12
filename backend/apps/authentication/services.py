@@ -31,6 +31,7 @@ def _offline_code_model():
 
 
 ROLE_HIERARCHY = {
+    "driver": 1,
     "system_admin": 100,
     "moderator": 7,
     "camp_extension_officer": 4,
@@ -41,6 +42,7 @@ ROLE_HIERARCHY = {
 
 CREATABLE_ROLES = {
     "system_admin": [
+        "driver",
         "buyer",
         "camp_extension_officer",
         "farmer",

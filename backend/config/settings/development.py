@@ -55,9 +55,16 @@ if os.name == "nt":
         os.environ["PROJ_LIB"] = _proj_lib
 
 # ── Skip GIS Mocking ──────────────────────────────────────────────
-# If SKIP_GIS=1 is set in .env, we mock the GIS components so developers
-# can run the project without having to set up the full GIS stack on Windows.
-SKIP_GIS = config("SKIP_GIS", default="0").lower() in {"1", "true", "yes"}
+# If SKIP_GIS=1 is set in .env (or pytest is running without USE_POSTGIS_DEV=1
+# explicitly passed in the process environment), mock GIS components on SQLite so
+# unit tests stay fast, offline, and never mutate a remote database.
+_IS_PYTEST = "pytest" in sys.modules or any("pytest" in arg for arg in sys.argv)
+_EXPLICIT_POSTGIS_TEST = os.getenv("USE_POSTGIS_DEV", "").lower() in {"1", "true", "yes"}
+SKIP_GIS = (
+    True
+    if (_IS_PYTEST and not _EXPLICIT_POSTGIS_TEST)
+    else config("SKIP_GIS", default="0").lower() in {"1", "true", "yes"}
+)
 
 if SKIP_GIS:
     # 1. Remove from INSTALLED_APPS

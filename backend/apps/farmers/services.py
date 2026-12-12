@@ -1903,6 +1903,8 @@ class FarmerService:
 
     @staticmethod
     def build_market_prices_payload(user) -> dict:
+        from apps.market_prices.zamace import spot_cards
+
         farmer = FarmerService._latest_farmer_profile(user)
         market_price_model = getattr(
             import_module("apps.market_prices.models"), "MarketPrice"
@@ -1968,6 +1970,7 @@ class FarmerService:
             },
             "featuredPriceAlert": featured,
             "crops": crop_cards,
+            "exchange_prices": spot_cards(),
             "results": crop_cards,
             "selectedCrop": (
                 farmer.primary_crop

@@ -31,6 +31,7 @@ class _MarketPricesScreenState extends State<MarketPricesScreen> {
       if (!mounted) return;
       setState(() {
         _prices = prices;
+        if (!_crops.contains(_selectedCrop)) _selectedCrop = 'ALL';
         _loading = false;
       });
     } on Exception {
@@ -88,6 +89,7 @@ class _MarketPricesScreenState extends State<MarketPricesScreen> {
             : RefreshIndicator(
                 onRefresh: _load,
                 child: ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
                   padding: const EdgeInsets.all(16),
                   children: [
                     _buildSummaryCards(context.watch<FarmerLocalizationController>()),
@@ -104,7 +106,9 @@ class _MarketPricesScreenState extends State<MarketPricesScreen> {
                         ),
                       )
                     else
-                      ..._filtered.map((p) => _PriceCard(
+                      ..._filtered.map((p) => p['source'] == 'ZAMACE'
+                          ? _ExchangeCard(price: p)
+                          : _PriceCard(
                             price: p,
                             premiumLabel: _premiumLabel(p),
                             premiumColor: _premiumColor(p),
@@ -214,6 +218,60 @@ class _MarketPricesScreenState extends State<MarketPricesScreen> {
               .toList(),
         ),
       );
+}
+
+class _ExchangeCard extends StatelessWidget {
+  const _ExchangeCard({required this.price});
+
+  final Map<String, dynamic> price;
+
+  @override
+  Widget build(BuildContext context) {
+    final tonne = double.tryParse(price['zmw_per_tonne'].toString());
+    final stale = price['stale'] == true;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AgroColors.cardBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            "${price['commodity']} · ${price['region']} · Grade ${price['grade']}",
+            style: const TextStyle(
+              color: AgroColors.primary,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            "ZMW ${price['zmw_per_50kg']} / 50 kg",
+            style: const TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.w800,
+              color: AgroColors.textPrimary,
+            ),
+          ),
+          const SizedBox(height: 4),
+          if (tonne != null)
+            Text('ZAMACE spot · ZMW ${tonne.toStringAsFixed(2)} / tonne')
+          else
+            const Text('ZAMACE spot'),
+          Text(
+            "${price['observed_on']}${stale ? ' · Over 7 days old' : ''}",
+            style: TextStyle(
+              color: stale ? AgroColors.error : AgroColors.textSecondary,
+              fontSize: 12,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _PriceCard extends StatelessWidget {

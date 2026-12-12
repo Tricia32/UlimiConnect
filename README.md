@@ -102,12 +102,18 @@ USSD is served at `/ussd/callback/` for Africa's Talking. The farmer menu is: se
 
 ### Tests
 
-The tests need PostGIS and the GDAL and GEOS libraries.
+With `SKIP_GIS=1` in `backend/.env`, the tests run on SQLite:
 
 ```sh
 cd backend
-USE_POSTGIS_DEV=1 DB_HOST=localhost DB_PASSWORD=… pytest
+pytest
 ```
+
+To test against PostGIS, which needs the GDAL and GEOS libraries, run `USE_POSTGIS_DEV=1 DB_HOST=localhost DB_PASSWORD=… pytest`.
+
+## Operations web app
+
+[admin-web/](admin-web/README.md) is a web app for staff who coordinate collection, transport, delivery and cold chain. It covers delivery requests, driver assignment, POD and PRCN copies, temperature readings and officer-assisted requests. Its API is under `/api/v1/operations/`. See [admin-web/README.md](admin-web/README.md) for setup, access and the gaps that still need backend work.
 
 ## Mobile app
 

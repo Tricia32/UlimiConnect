@@ -97,3 +97,20 @@ class PriceAlert(models.Model):
 
     def __str__(self) -> str:
         return f"{self.farmer.full_name} — {self.get_commodity_display()} ({self.get_alert_type_display()})"
+
+
+class ZamaceQuote(models.Model):
+    """Exchange observations stay separate from farmer sales and price alerts."""
+
+    id = models.UUIDField(primary_key=True)
+    commodity = models.CharField(max_length=100)
+    location = models.CharField(max_length=100)
+    grade = models.CharField(max_length=32)
+    observed_on = models.DateField(db_index=True)
+    zmw_per_tonne = models.DecimalField(max_digits=14, decimal_places=4)
+    quantity_tonnes = models.DecimalField(max_digits=14, decimal_places=4)
+    in_spot_feed = models.BooleanField(default=False)
+    synced_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-observed_on", "commodity", "location", "grade", "id"]

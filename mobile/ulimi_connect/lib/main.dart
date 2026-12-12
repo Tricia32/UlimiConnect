@@ -13,6 +13,7 @@ import 'features/auth/farmer_login_screen.dart';
 import 'features/auth/onboarding_screen.dart';
 import 'features/auth/waiting_for_approval_screen.dart';
 import 'features/cropguard/screens/cropguard_history_screen.dart';
+import 'features/deliveries/deliveries_screen.dart';
 import 'features/market/market_prices_screen.dart';
 import 'features/nominees/screens/nominees_screen.dart';
 import 'features/notifications/notifications_screen.dart';
@@ -76,7 +77,14 @@ class UlimiConnectApp extends StatelessWidget {
               title: localization.t('login.appName'),
               theme: agroTheme(),
               locale: localization.locale,
-              supportedLocales: localization.supportedLocales,
+              // App translations include languages Flutter does not ship.
+              // Let MaterialApp fall back to English for its built-in controls.
+              supportedLocales: localization.supportedLocales.where(
+                (locale) =>
+                    GlobalMaterialLocalizations.delegate.isSupported(locale) &&
+                    GlobalCupertinoLocalizations.delegate.isSupported(locale) &&
+                    GlobalWidgetsLocalizations.delegate.isSupported(locale),
+              ),
               localizationsDelegates: const [
                 GlobalMaterialLocalizations.delegate,
                 GlobalWidgetsLocalizations.delegate,
@@ -118,6 +126,9 @@ class _AppGateState extends State<_AppGate> {
     }
 
     if (ctrl.hasSession) {
+      if (ctrl.user?['role'] == 'driver') {
+        return const DriverDeliveriesScreen();
+      }
       if (ctrl.profile != null && !ctrl.isApproved) {
         return WaitingForApprovalScreen(
           onRefresh: ctrl.loadProfile,
@@ -160,6 +171,7 @@ class _FarmerShellState extends State<FarmerShell> {
       const _ProfileHubScreen(),
       const PaymentsListScreen(),
       const CropGuardHistoryScreen(),
+      if (_index == 3) const DeliveriesScreen() else const SizedBox.shrink(),
     ];
 
     return Scaffold(
@@ -186,6 +198,7 @@ class _FarmerShellState extends State<FarmerShell> {
               _buildNavItem(0, Icons.person_rounded, Icons.person_outline_rounded, localization.t('shell.profile')),
               _buildNavItem(1, Icons.account_balance_wallet_rounded, Icons.account_balance_wallet_outlined, localization.t('shell.payments')),
               _buildNavItem(2, Icons.eco_rounded, Icons.eco_outlined, localization.t('shell.cropGuard')),
+              _buildNavItem(3, Icons.local_shipping_rounded, Icons.local_shipping_outlined, 'Deliveries'),
             ],
           ),
         ),

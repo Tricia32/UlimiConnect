@@ -12,3 +12,7 @@ model-bakery==1.20
 freezegun==1.5
 responses>=0.25.8,<0.26
 coverage==7.6
+
+# Bundled GDAL + GEOS wheels for running PostGIS locally without host OS packages
+pyogrio>=0.10
+shapely>=2.0

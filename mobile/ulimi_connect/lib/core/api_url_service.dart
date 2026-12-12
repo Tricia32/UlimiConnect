@@ -4,22 +4,28 @@ import 'config/app_config.dart';
 
 /// Service for managing dynamic API URL configuration.
 ///
-/// Allows users to change the backend server URL at runtime,
-/// solving the hardcoded IP address problem.
+/// Allows users to switch between the Render cloud backend (NeonDB) and a
+/// local development backend at runtime without rebuilding the app.
 class ApiUrlService {
   static const String _keyApiUrl = 'ulimi_connect_api_url';
   static String get _defaultUrl => AppConfig.normalizedBaseUrl;
 
-  /// Get the current API URL from storage, or return default.
+  /// Get the current normalized API URL from storage, or return default.
   static Future<String> getApiUrl() async {
     final prefs = await SharedPreferences.getInstance();
-    return prefs.getString(_keyApiUrl) ?? _defaultUrl;
+    final saved = prefs.getString(_keyApiUrl);
+    if (saved == null || saved.trim().isEmpty) {
+      return _defaultUrl;
+    }
+    return AppConfig.normalizeApiUrl(saved);
   }
 
-  /// Save a new API URL to storage.
-  static Future<void> setApiUrl(String url) async {
+  /// Save a new API URL to storage (normalized to include `/api/v1`).
+  static Future<String> setApiUrl(String url) async {
+    final normalized = AppConfig.normalizeApiUrl(url);
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_keyApiUrl, url);
+    await prefs.setString(_keyApiUrl, normalized);
+    return normalized;
   }
 
   /// Reset to default URL.
@@ -30,16 +36,13 @@ class ApiUrlService {
 
   /// Validate URL format (basic check).
   static bool isValidUrl(String url) {
-    if (url.isEmpty) return false;
-    
-    // Must start with http:// or https://
-    if (!url.startsWith('http://') && !url.startsWith('https://')) {
+    final trimmed = url.trim();
+    if (trimmed.isEmpty) return false;
+    if (!trimmed.startsWith('http://') && !trimmed.startsWith('https://')) {
       return false;
     }
-    
-    // Try to parse as URI
     try {
-      final uri = Uri.parse(url);
+      final uri = Uri.parse(trimmed);
       return uri.host.isNotEmpty;
     } on Exception catch (_) {
       return false;

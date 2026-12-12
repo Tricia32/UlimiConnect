@@ -96,3 +96,10 @@ def refresh_market_prices() -> str:
 
     logger.info("PricePulse: refreshed %s prices, triggered %s alerts", refreshed_count, triggered_alerts)
     return f"PricePulse: refreshed {refreshed_count} prices, triggered {triggered_alerts} alerts"
+
+
+@shared_task(name="market_prices.refresh_zamace")
+def refresh_zamace():
+    from .zamace import sync_zamace
+
+    return sync_zamace()

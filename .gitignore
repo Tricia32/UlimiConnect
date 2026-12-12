@@ -10,6 +10,7 @@ venv/
 htmlcov/
 backend/logs/
 backend/media/
+backend/private_media/
 backend/.local_media/
 backend/staticfiles/
 
@@ -17,6 +18,7 @@ backend/staticfiles/
 .env
 .env.*
 !.env.example
+.neon
 
 # Flutter / Dart
 .dart_tool/

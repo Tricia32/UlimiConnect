@@ -11,6 +11,7 @@ from django.db import models
 
 
 ROLE_CHOICES = [
+    ("driver", "Driver"),
     ("buyer", "Buyer"),
     ("camp_extension_officer", "Extension Officer"),
     ("farmer", "Farmer"),

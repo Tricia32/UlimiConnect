@@ -37,6 +37,33 @@ except Exception:
 # ── Paths ───────────────────────────────────────────────────────────
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
+# Auto-discover bundled GDAL/GEOS libraries from pyogrio/shapely wheels when
+# system libgdal/libgeos are not installed on the developer workstation.
+if os.name != "nt":
+    import ctypes.util
+    import sysconfig
+
+    _site_packages = Path(sysconfig.get_paths().get("purelib", ""))
+    if not config("GDAL_LIBRARY_PATH", default="") and not ctypes.util.find_library("gdal"):
+        _bundled_gdal = sorted((_site_packages / "pyogrio.libs").glob("libgdal*.so*"))
+        if _bundled_gdal:
+            GDAL_LIBRARY_PATH = str(_bundled_gdal[0])
+            _gdal_data = _site_packages / "pyogrio" / "gdal_data"
+            _proj_data = _site_packages / "pyogrio" / "proj_data"
+            if _gdal_data.is_dir():
+                os.environ.setdefault("GDAL_DATA", str(_gdal_data))
+            if _proj_data.is_dir():
+                os.environ.setdefault("PROJ_LIB", str(_proj_data))
+    elif config("GDAL_LIBRARY_PATH", default=""):
+        GDAL_LIBRARY_PATH = config("GDAL_LIBRARY_PATH")
+
+    if not config("GEOS_LIBRARY_PATH", default="") and not ctypes.util.find_library("geos_c"):
+        _bundled_geos = sorted((_site_packages / "shapely.libs").glob("libgeos_c*.so*"))
+        if _bundled_geos:
+            GEOS_LIBRARY_PATH = str(_bundled_geos[0])
+    elif config("GEOS_LIBRARY_PATH", default=""):
+        GEOS_LIBRARY_PATH = config("GEOS_LIBRARY_PATH")
+
 SECRET_KEY = config("DJANGO_SECRET_KEY", default="change-me-in-production")
 QR_SECRET_KEY = config("QR_SECRET_KEY", default=SECRET_KEY)
 QR_MAX_AGE_SECONDS = config("QR_MAX_AGE_SECONDS", default=86400, cast=int)
@@ -77,6 +104,7 @@ LOCAL_APPS = [
     "apps.agrobot",
     "apps.notifications",
     "apps.marketplace",
+    "apps.deliveries",
     "apps.core",
     "apps.ussd",
 ]
@@ -85,6 +113,7 @@ INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
 
 # ── Middleware ──────────────────────────────────────────────────────
 MIDDLEWARE = [
+    "utils.healthcheck.HealthCheckMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "utils.request_id.RequestIDMiddleware",
     "utils.observability.RequestObservabilityMiddleware",
@@ -122,16 +151,71 @@ TEMPLATES = [
 WSGI_APPLICATION = "config.wsgi.application"
 
 # ── Database (PostGIS) ─────────────────────────────────────────────
-DATABASES = {
-    "default": {
+from urllib.parse import parse_qs, unquote, urlparse
+
+
+def _build_database_config() -> dict:
+    database_url = config("DATABASE_URL", default="").strip()
+    conn_max_age = config("DB_CONN_MAX_AGE", default=60, cast=int)
+    explicit_sslmode = config("DB_SSLMODE", default="").strip()
+
+    if database_url:
+        parsed = urlparse(database_url)
+        host = parsed.hostname or "localhost"
+        query = parse_qs(parsed.query)
+        options: dict[str, str] = {}
+        for key in (
+            "sslmode",
+            "channel_binding",
+            "sslrootcert",
+            "connect_timeout",
+            "application_name",
+            "options",
+        ):
+            if key in query and query[key]:
+                options[key] = query[key][-1]
+
+        if "sslmode" not in options:
+            if explicit_sslmode:
+                options["sslmode"] = explicit_sslmode
+            elif host not in {"localhost", "127.0.0.1", "db"}:
+                options["sslmode"] = "require"
+
+        db_cfg: dict = {
+            "ENGINE": "django.contrib.gis.db.backends.postgis",
+            "NAME": unquote(parsed.path.lstrip("/")) or "ulimiconnect",
+            "USER": unquote(parsed.username or ""),
+            "PASSWORD": unquote(parsed.password or ""),
+            "HOST": host,
+            "PORT": str(parsed.port or 5432),
+            "CONN_MAX_AGE": conn_max_age,
+            "CONN_HEALTH_CHECKS": True,
+        }
+        if options:
+            db_cfg["OPTIONS"] = options
+        if "-pooler" in host:
+            # Neon PgBouncer transaction pooler compatibility for GeoDjango/psycopg3
+            db_cfg["DISABLE_SERVER_SIDE_CURSORS"] = True
+            if db_cfg["CONN_MAX_AGE"] > 0:
+                db_cfg["CONN_MAX_AGE"] = 0
+        return db_cfg
+
+    db_cfg = {
         "ENGINE": "django.contrib.gis.db.backends.postgis",
         "NAME": config("DB_NAME", default="ulimiconnect"),
         "USER": config("DB_USER", default="ulimiconnect"),
         "PASSWORD": config("DB_PASSWORD", default=""),
         "HOST": config("DB_HOST", default="localhost"),
         "PORT": config("DB_PORT", default="5432"),
+        "CONN_MAX_AGE": conn_max_age,
+        "CONN_HEALTH_CHECKS": True,
     }
-}
+    if explicit_sslmode:
+        db_cfg["OPTIONS"] = {"sslmode": explicit_sslmode}
+    return db_cfg
+
+
+DATABASES = {"default": _build_database_config()}
 
 # ── Custom User model ──────────────────────────────────────────────
 AUTH_USER_MODEL = "authentication.CustomUser"
@@ -292,6 +376,10 @@ CELERY_BEAT_SCHEDULE = {
     "farmerscore-recompute-nightly": {
         "task": "analytics.nightly_recompute_all_scores",
         "schedule": crontab(minute=0, hour=0),  # 00:00 UTC = 02:00 CAT
+    },
+    "pricepulse-zamace": {
+        "task": "market_prices.refresh_zamace",
+        "schedule": crontab(minute=15, hour="6,12,18"),
     },
     "pricepulse-refresh-daily": {
         "task": "market_prices.refresh_market_prices",
