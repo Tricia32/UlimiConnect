@@ -82,6 +82,41 @@ class TestLoginView(TestCase, AuthenticationTestMixin):
         access = AccessToken(response.data["access"])
         self.assertEqual(access["role"], "moderator")
 
+    @patch("apps.authentication.views.SMSService.send")
+    def test_farmer_phone_password_and_otp_sign_in_keeps_uuid(self, mock_sms):
+        user = self.create_user(email="phone-farmer@example.com", role="farmer")
+        farmer = Farmer.objects.create(
+            user=user, first_name="Test", last_name="Farmer", gender=Farmer.Gender.MALE,
+            nrc_number="111111/11/1", phone_number=user.phone_number,
+            province="Lusaka", district="Lusaka",
+        )
+        mock_sms.return_value = SimpleNamespace(status=NotificationLog.Status.SENT)
+        request = self.client.post(
+            "/api/v1/auth/otp/request/",
+            {"identifier": "0971234567", "password": "Str0ng!Pass123"}, format="json",
+        )
+        self.assertEqual(request.status_code, 200)
+        code = cache.get(f"auth:otp:{user.phone_number}")
+        self.assertTrue(code)
+        response = self.client.post(
+            "/api/v1/auth/otp/verify/", {"identifier": user.phone_number, "otp": code}, format="json",
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(str(response.data["user"]["id"]), str(user.id))
+        self.assertEqual(str(AccessToken(response.data["access"])["farmer_id"]), str(farmer.id))
+
+    def test_farmer_phone_rejects_wrong_password(self):
+        user = self.create_user(email="phone-farmer@example.com", role="farmer")
+        Farmer.objects.create(
+            user=user, first_name="Test", last_name="Farmer", gender=Farmer.Gender.MALE,
+            nrc_number="111111/11/1", phone_number=user.phone_number,
+            province="Lusaka", district="Lusaka",
+        )
+        response = self.client.post(
+            "/api/v1/auth/otp/request/", {"identifier": user.phone_number, "password": "wrong"}, format="json",
+        )
+        self.assertEqual(response.status_code, 401)
+
     def test_login_farmer_token_includes_farmer_id(self):
         user = self.create_user(email="farmer@example.com", role="farmer")
         Farmer.objects.create(

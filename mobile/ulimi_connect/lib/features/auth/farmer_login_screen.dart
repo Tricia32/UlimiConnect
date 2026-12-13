@@ -9,7 +9,6 @@ import '../../core/api_url_service.dart';
 import '../../core/biometric_service.dart';
 import '../../core/config/app_config.dart';
 import '../../core/farmer_app_controller.dart';
-import '../../core/formatters/nrc_formatter.dart';
 import '../../core/l10n/farmer_localization.dart';
 import '../../core/theme.dart';
 import 'forgot_password_screen.dart';
@@ -115,40 +114,17 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
     super.dispose();
   }
 
-  String get _normalizedIdentifier => _identifierCtrl.text.trim().replaceAll(RegExp(r'\s+'), '').toUpperCase();
+  String get _normalizedIdentifier {
+    final value = _identifierCtrl.text.trim().replaceAll(RegExp(r'\s+'), '').toUpperCase();
+    if (!_driverLogin && RegExp(r'^\d{9}$').hasMatch(value)) {
+      return '${value.substring(0, 6)}/${value.substring(6, 8)}/${value.substring(8)}';
+    }
+    return value;
+  }
 
   bool _isValidIdentifier(String value) {
     final trimmed = value.trim().replaceAll(RegExp(r'\s+'), '').toUpperCase();
-    return RegExp(r'^\d{6}\/\d{2}\/\d$').hasMatch(trimmed);
-  }
-
-  String _formatNrcInput(String value) {
-    final digits = value.replaceAll(RegExp(r'\D'), '');
-    if (digits.isEmpty) {
-      return '';
-    }
-    if (digits.length <= 6) {
-      return digits;
-    }
-    if (digits.length <= 8) {
-      return '${digits.substring(0, 6)}/${digits.substring(6)}';
-    }
-    final clamped = digits.substring(0, digits.length > 9 ? 9 : digits.length);
-    return '${clamped.substring(0, 6)}/${clamped.substring(6, 8)}/${clamped.substring(8)}';
-  }
-
-  void _handleIdentifierChanged(String value) {
-    final formatted = _formatNrcInput(value);
-    if (formatted != value) {
-      _identifierCtrl.value = TextEditingValue(
-        text: formatted,
-        selection: TextSelection.collapsed(offset: formatted.length),
-      );
-      return;
-    }
-    if (_error != null) {
-      setState(() => _error = null);
-    }
+    return RegExp(r'^(?:\d{6}/\d{2}/\d|\d{9}|(?:\+260|260|0)[79]\d{8})$').hasMatch(trimmed);
   }
 
   void _startResendCountdown() {
@@ -167,7 +143,7 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
     final password = _passwordCtrl.text;
 
     if ((!_driverLogin && !_isValidIdentifier(identifier)) || (_driverLogin && identifier.isEmpty)) {
-      setState(() => _error = localization.t('login.invalidNrc'));
+      setState(() => _error = _driverLogin ? localization.t('login.driverIdentifierRequired') : localization.t('login.invalidNrcOrPhone'));
       return;
     }
     if (password.trim().isEmpty) {
@@ -245,7 +221,7 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
                       ),
                       const SizedBox(height: 8),
                       Text(
-                        localization.t('login.portalName'),
+                        localization.t(_driverLogin ? 'login.driverPortalName' : 'login.portalName'),
                         textAlign: TextAlign.center,
                         style: const TextStyle(fontSize: 16, color: Colors.white70),
                       ),
@@ -276,41 +252,41 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
                       Text(
                         _otpSent
                             ? localization.t('login.sentTo', args: {'value': _identifierCtrl.text.trim()})
-                            : localization.t('login.useNrcPassword'),
+                            : localization.t(_driverLogin ? 'login.useDriverPassword' : 'login.useNrcOrPhonePassword'),
                         style: const TextStyle(fontSize: 15, color: Color(0xFF6E83A1)),
                       ),
                       const SizedBox(height: 28),
 
                       if (!_otpSent) ...[
-                        Material(
-                          type: MaterialType.transparency,
-                          child: SwitchListTile(
-                            contentPadding: EdgeInsets.zero,
-                            title: const Text('Sign in as a driver'),
-                            value: _driverLogin,
-                            onChanged: (value) => setState(() {
-                              _driverLogin = value;
+                        SizedBox(
+                          width: double.infinity,
+                          child: SegmentedButton<bool>(
+                            segments: [
+                              ButtonSegment(value: false, label: Text(localization.t('login.farmer'))),
+                              ButtonSegment(value: true, label: Text(localization.t('login.driver'))),
+                            ],
+                            selected: {_driverLogin},
+                            showSelectedIcon: false,
+                            onSelectionChanged: (selection) => setState(() {
+                              _driverLogin = selection.first;
                               _identifierCtrl.clear();
                               _error = null;
                             }),
                           ),
                         ),
+                        const SizedBox(height: 24),
                         Text(
-                          _driverLogin ? 'Phone number or email' : localization.t('login.nrcNumber'),
+                          localization.t(_driverLogin ? 'login.driverIdentifier' : 'login.nrcOrPhone'),
                           style: const TextStyle(fontSize: 15, color: Color(0xFF5F7BA0)),
                         ),
                         const SizedBox(height: 12),
                         TextField(
                           controller: _identifierCtrl,
-                          keyboardType: _driverLogin ? TextInputType.emailAddress : TextInputType.number,
-                          inputFormatters: _driverLogin ? [] : [
-                            FilteringTextInputFormatter.digitsOnly,
-                            NrcInputFormatter(),
-                          ],
+                          keyboardType: _driverLogin ? TextInputType.emailAddress : TextInputType.phone,
                           autocorrect: false,
-                          onChanged: _driverLogin ? null : _handleIdentifierChanged,
+                          onChanged: (_) { if (_error != null) setState(() => _error = null); },
                           decoration: _inputDeco(
-                            hint: _driverLogin ? 'Enter phone number or email' : localization.t('login.enterNrcNumber'),
+                            hint: localization.t(_driverLogin ? 'login.enterDriverIdentifier' : 'login.enterNrcOrPhone'),
                             prefix: const Padding(
                               padding: EdgeInsets.symmetric(horizontal: 14),
                               child: Icon(Icons.person_outline_rounded, color: AgroColors.primary),
@@ -487,7 +463,7 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
                               _error = null;
                             }),
                             icon: const Icon(Icons.arrow_back_rounded),
-                            label: const Text('Change NRC'),
+                            label: Text(localization.t('login.changeIdentifier')),
                           ),
                         ),
                       ],
@@ -537,8 +513,9 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
                       const SizedBox(height: 28),
                       
                       if (!_otpSent)
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
+                        Wrap(
+                          alignment: WrapAlignment.center,
+                          crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
                             const Text(
                               "Don't have an account?",

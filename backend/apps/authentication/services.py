@@ -472,13 +472,15 @@ class UserService:
             return None
 
     @staticmethod
-    def _get_staff_user_by_phone(phone_number: str):
+    def _get_user_by_phone(phone_number: str):
         try:
             user = User.objects.get(phone_number=phone_number)
         except User.DoesNotExist:
             return None
         if user.role == "farmer":
-            return None
+            farmers_models = import_module("apps.farmers.models")
+            if not farmers_models.Farmer.objects.filter(user_id=user.id, is_deleted=False).exists():
+                return None
         return user
 
     @staticmethod
@@ -497,7 +499,7 @@ class UserService:
         if is_nrc_identifier(normalized):
             return UserService._get_farmer_user_by_nrc(normalized)
         if is_phone_identifier(normalized):
-            return UserService._get_staff_user_by_phone(normalized)
+            return UserService._get_user_by_phone(normalized)
         return UserService._get_staff_user_by_email(normalized)
 
     @staticmethod
