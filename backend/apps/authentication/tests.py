@@ -387,6 +387,33 @@ class TestOTPVerifyView(TestCase, AuthenticationTestMixin):
         cache.clear()
         self.client = APIClient()
 
+    def test_otp_verify_accepts_forwarded_address_chain(self):
+        user = self.create_user(email="proxy@example.com", phone_number="+260971111144")
+        otp = OTPService.generate_otp(user.phone_number)
+        response = self.client.post(
+            "/api/v1/auth/otp/verify/",
+            {"phone_number": user.phone_number, "otp": otp},
+            format="json",
+            HTTP_X_FORWARDED_FOR="203.0.113.42, 192.0.2.10, 10.0.0.1",
+        )
+        self.assertEqual(response.status_code, 200)
+        user.refresh_from_db()
+        self.assertEqual(user.last_login_ip, "203.0.113.42")
+
+    def test_otp_verify_falls_back_when_forwarded_address_is_invalid(self):
+        user = self.create_user(email="bad-proxy@example.com", phone_number="+260971111145")
+        otp = OTPService.generate_otp(user.phone_number)
+        response = self.client.post(
+            "/api/v1/auth/otp/verify/",
+            {"phone_number": user.phone_number, "otp": otp},
+            format="json",
+            HTTP_X_FORWARDED_FOR="invalid, 192.0.2.10",
+            REMOTE_ADDR="127.0.0.1",
+        )
+        self.assertEqual(response.status_code, 200)
+        user.refresh_from_db()
+        self.assertEqual(user.last_login_ip, "127.0.0.1")
+
     def test_otp_verify_locked_user_returns_423(self):
         user = self.create_user(email="otp-locked@example.com", phone_number="+260971111199")
         user.locked_until = timezone.now() + timedelta(minutes=5)

@@ -2,6 +2,7 @@
 Authentication API views.
 """
 from importlib import import_module
+from ipaddress import ip_address
 import logging
 from typing import Any, cast
 import uuid
@@ -218,7 +219,14 @@ class LoginView(APIView):
 
     @staticmethod
     def _client_ip(request):
-        return request.META.get("HTTP_X_FORWARDED_FOR", request.META.get("REMOTE_ADDR"))
+        forwarded = request.META.get("HTTP_X_FORWARDED_FOR", "")
+        candidates = (forwarded.split(",", 1)[0].strip(), request.META.get("REMOTE_ADDR", ""))
+        for candidate in candidates:
+            try:
+                return str(ip_address(candidate))
+            except ValueError:
+                continue
+        return None
 
     @extend_schema(request=LoginSerializer, responses={200: TokenResponseSerializer})
     def post(self, request):
