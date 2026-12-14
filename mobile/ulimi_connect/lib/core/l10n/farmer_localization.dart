@@ -77,6 +77,8 @@ class FarmerLocalizationController extends ChangeNotifier {
       'login.showPassword': 'Show password',
       'login.hidePassword': 'Hide password',
       'login.sentTo': 'Sent to {value}',
+      'login.codeSentPhone': 'Enter the code sent to your registered phone number',
+      'login.codeSentDriver': 'Enter the code sent to your registered contact',
       'login.otpHint': 'Enter the 6-digit OTP sent to your phone',
       'login.invalidNrc': 'Enter a valid NRC number in the format 123456/12/1',
       'login.invalidPassword': 'Enter your password',

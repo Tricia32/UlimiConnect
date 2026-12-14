@@ -251,7 +251,7 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
                       const SizedBox(height: 8),
                       Text(
                         _otpSent
-                            ? localization.t('login.sentTo', args: {'value': _identifierCtrl.text.trim()})
+                            ? localization.t(_driverLogin ? 'login.codeSentDriver' : 'login.codeSentPhone')
                             : localization.t(_driverLogin ? 'login.useDriverPassword' : 'login.useNrcOrPhonePassword'),
                         style: const TextStyle(fontSize: 15, color: Color(0xFF6E83A1)),
                       ),
