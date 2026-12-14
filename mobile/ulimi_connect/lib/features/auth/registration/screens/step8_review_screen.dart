@@ -22,10 +22,12 @@ class _Step8ReviewScreenState extends State<Step8ReviewScreen> {
     setState(() => _submitting = false);
 
     if (result['success'] == true) {
+      final farmerId = result['farmerId']?.toString() ?? '';
+      notifier.reset();
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(
-          builder: (_) => const _RegistrationCompleteView(
-            farmerId: '',
+          builder: (_) => _RegistrationCompleteView(
+            farmerId: farmerId,
           ),
         ),
       );
@@ -212,6 +214,27 @@ class _RegistrationCompleteView extends StatelessWidget {
                         fontSize: 24,
                         fontWeight: FontWeight.w800,
                         color: AgroColors.textPrimary,),),
+                if (farmerId.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AgroColors.primaryLight,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      'Farmer ID: $farmerId',
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: AgroColors.primary,
+                      ),
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 8),
                 const Text(
                   'Your registration has been submitted for review. '

@@ -775,7 +775,7 @@ class FarmerSignupView(APIView):
         if not OTPService.is_signup_phone_verified(phone_number):
             raise ValidationError("Phone number must be verified with OTP before registration.")
 
-        cached_password = OTPService.get_signup_password(phone_number)
+        cached_password = OTPService.get_signup_password(phone_number) or (validated.get("password") or "")
         if not cached_password:
             OTPService.clear_signup_session(phone_number)
             raise ValidationError("Your sign-up session expired. Start again to set a password and verify your phone number.")
@@ -847,11 +847,21 @@ class FarmerNRCUploadURLView(APIView):
         )
         key = key_method(temp_id)
 
+        token = None
+        if r2_storage.uses_local_media_fallback():
+            from django.core import signing
+
+            token = signing.dumps(
+                {"key": key, "content_type": "image/jpeg"},
+                salt="direct-media-upload",
+            )
+
         payload = r2_storage.generate_presigned_upload_url(
             key=key,
             content_type="image/jpeg",
             expires_in=300,
             request=request,
+            token=token,
         )
         return api_utils.data_response({
             "upload_url": payload["url"],

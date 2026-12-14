@@ -83,6 +83,10 @@ class _Step2OtpScreenState extends State<Step2OtpScreen> {
   Future<void> _verify() async {
     final otp = _getOtp();
     if (otp.length != 6) return;
+    if (!_sent) {
+      await _sendOtp();
+      if (!mounted || !_sent) return;
+    }
 
     setState(() {
       _verifying = true;

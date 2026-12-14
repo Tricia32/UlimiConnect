@@ -728,6 +728,55 @@ class TestPublicFarmerSignup(TestCase, AuthenticationTestMixin):
         self.assertEqual(response.data["provinces"][0]["districts"][0]["value"], "Kafue")
         self.assertEqual(response.data["provinces"][0]["districts"][0]["camps"][0]["campName"], "Kafue Central")
 
+    def test_nrc_upload_url_works_with_local_media_fallback(self):
+        response = self.client.get("/api/v1/auth/nrc-upload-url/?side=front")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("upload_url", response.data)
+        self.assertTrue(response.data["key"].endswith("_front.jpg"))
+
+    def test_signup_with_biometrics_leading_zero_phone_and_fallback_password(self):
+        province = Province.objects.create(name="Copperbelt", code="CB")
+        district = District.objects.create(name="Luanshya", province=province, code="LUA")
+        camp = Camp.objects.create(name="Luanshya East Camp", district=district, camp_code="CO-017-E")
+
+        OTPService.mark_signup_phone_verified(self.phone_number)
+        # Simulate expired cached signup password while client sends password in payload
+        OTPService.clear_signup_password(self.phone_number)
+
+        leading_zero_phone = f"+2600{self.phone_number[4:]}"
+        payload = self.signup_payload(
+            phone_number=leading_zero_phone,
+            mobile_money_number=leading_zero_phone,
+            province_id=str(province.id),
+            province="Copperbelt",
+            district_id=str(district.id),
+            district="Luanshya",
+            camp_id=str(camp.id),
+            camp_extension="Luanshya East Camp",
+            password="FarmerPass123",
+            biometric_verification={
+                "status": "SELF_ENROLLED_PENDING_HANDSHAKE",
+                "template_source": "mobile_live_camera",
+                "capture_method": "live_camera",
+                "liveness_check": "camera_stream_capture",
+                "face_template": [0.02] * 512,
+                "face_template_dimensions": 512,
+                "nrc_front_image_uploaded": False,
+                "nrc_back_image_uploaded": False,
+            },
+        )
+        response = self.client.post("/api/v1/auth/farmer-signup/", payload, format="json")
+        self.assertEqual(response.status_code, 201, response.data)
+        self.assertTrue(response.data["farmer_id_display"].startswith("UC-LUA-"))
+
+    def test_signup_rejects_overlong_normalized_phone_with_400_not_500(self):
+        response = self.client.post(
+            "/api/v1/auth/farmer-signup/",
+            self.signup_payload(phone_number="0260973586757"),
+            format="json",
+        )
+        self.assertEqual(response.status_code, 400)
+
 
 @override_settings(ALLOW_ANY_OTP_IN_DEBUG=False)
 class TestFarmerProvisioningAuthFlow(TestCase, AuthenticationTestMixin):

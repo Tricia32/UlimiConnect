@@ -36,13 +36,33 @@ class _Step0PhonePasswordScreenState extends State<Step0PhonePasswordScreen> {
     super.dispose();
   }
 
+  String _normalizeLocalZambianPhone(String raw) {
+    var digits = raw.trim().replaceAll(RegExp(r'[\s-]+'), '');
+    if (digits.startsWith('+260')) {
+      digits = digits.substring(4);
+    } else if (digits.startsWith('260') && digits.length >= 12) {
+      digits = digits.substring(3);
+    }
+    if (digits.startsWith('0') && digits.length == 10) {
+      digits = digits.substring(1);
+    }
+    return digits;
+  }
+
   void _saveAndAdvance() {
-    final phone = _phoneCtrl.text.trim();
+    final phone = _normalizeLocalZambianPhone(_phoneCtrl.text);
     final password = _passwordCtrl.text;
     final confirm = _confirmCtrl.text;
 
     if (phone.isEmpty) {
       setState(() => _error = 'Phone number is required.');
+      return;
+    }
+    if (!RegExp(r'^[79]\d{8}$').hasMatch(phone)) {
+      setState(
+        () => _error =
+            'Enter a valid Zambian mobile number (e.g. 97 123 4567).',
+      );
       return;
     }
     if (password.length < 8) {
@@ -60,6 +80,7 @@ class _Step0PhonePasswordScreenState extends State<Step0PhonePasswordScreen> {
     }
 
     setState(() => _error = null);
+    _phoneCtrl.text = phone;
     context.read<RegistrationNotifier>().updatePhonePassword(
           phoneNumber: '+260$phone',
           password: password,

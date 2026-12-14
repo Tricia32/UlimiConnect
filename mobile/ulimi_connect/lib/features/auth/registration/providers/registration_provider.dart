@@ -45,15 +45,10 @@ class RegistrationNotifier extends ChangeNotifier {
       if (response.ok) {
         return {'success': true, 'error': null};
       }
-      // Extract the validation error from the DRF response body.
-      final body = response.map;
-      final detail = body['detail']?.toString();
-      final phoneErr = body['phone_number'];
-      final pwErr = body['password'];
-      final errorMsg = detail
-          ?? (phoneErr is List ? phoneErr.first.toString() : phoneErr?.toString())
-          ?? (pwErr is List ? pwErr.first.toString() : pwErr?.toString())
-          ?? 'Could not send verification code.';
+      final errorMsg = ErrorHandler.parseHttpErrorBody(
+        response.data,
+        statusCode: response.statusCode,
+      );
       return {'success': false, 'error': errorMsg};
     } catch (e) {
       return {'success': false, 'error': ErrorHandler.mapException(e).message};
@@ -75,10 +70,12 @@ class RegistrationNotifier extends ChangeNotifier {
         _draft = _draft.copyWith(otpVerified: true);
         return {'success': true, 'error': null};
       }
-      final body = response.map;
       return {
         'success': false,
-        'error': body['error'] ?? body['detail'] ?? 'Verification failed.',
+        'error': ErrorHandler.parseHttpErrorBody(
+          response.data,
+          statusCode: response.statusCode,
+        ),
       };
     } catch (e) {
       return {'success': false, 'error': ErrorHandler.mapException(e).message};
@@ -381,21 +378,35 @@ class RegistrationNotifier extends ChangeNotifier {
           'error': null,
         };
       }
-      final body = response.map;
       return {
         'success': false,
         'farmerId': '',
-        'error': body['error'] ??
-            body['detail'] ??
-            'Registration failed. Please try again.',
+        'error': ErrorHandler.parseHttpErrorBody(
+          response.data,
+          statusCode: response.statusCode,
+        ),
       };
     } catch (e) {
-      return {'success': false, 'farmerId': '', 'error': e.toString()};
+      return {
+        'success': false,
+        'farmerId': '',
+        'error': ErrorHandler.mapException(e).message,
+      };
     }
   }
 
   String _withZambiaPrefix(String number) {
-    final trimmed = number.trim().replaceAll(RegExp(r'\s+'), '');
+    final trimmed = number.trim().replaceAll(RegExp(r'[\s-]+'), '');
+    if (trimmed.isEmpty) return '';
+    if (trimmed.startsWith('+2600') && trimmed.length == 14) {
+      return '+260${trimmed.substring(5)}';
+    }
+    if (trimmed.startsWith('2600') && trimmed.length == 13) {
+      return '+260${trimmed.substring(4)}';
+    }
+    if (trimmed.startsWith('0') && trimmed.length == 10) {
+      return '+260${trimmed.substring(1)}';
+    }
     if (trimmed.startsWith('+')) return trimmed;
     if (trimmed.startsWith('260')) return '+$trimmed';
     return '+260$trimmed';

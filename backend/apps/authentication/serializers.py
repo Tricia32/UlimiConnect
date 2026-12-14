@@ -164,9 +164,10 @@ class SignupOTPRequestSerializer(serializers.Serializer):
 
     def validate_phone_number(self, value):
         normalized = normalize_phone_number(value)
-        if not normalized.strip().startswith("+") or not normalized.strip()[1:].isdigit():
-            raise serializers.ValidationError("Phone number must be in international format, e.g. +260XXXXXXXXX.")
-        return normalized
+        stripped = normalized.strip()
+        if not stripped.startswith("+") or not stripped[1:].isdigit() or not (10 <= len(stripped[1:]) <= 14):
+            raise serializers.ValidationError("Phone number must be in international format, e.g. +26097XXXXXXX.")
+        return stripped
 
     def validate(self, attrs):
         password = attrs.get("password") or ""
@@ -218,10 +219,26 @@ class FarmerSignupSerializer(serializers.Serializer):
     nrc_front_image_key = serializers.CharField(max_length=255, required=False, allow_blank=True)
     nrc_back_image_key = serializers.CharField(max_length=255, required=False, allow_blank=True)
     biometric_verification = serializers.DictField(required=False, allow_empty=True)
+    password = serializers.CharField(write_only=True, required=False, allow_blank=True)
+    gps_lat = serializers.FloatField(required=False, allow_null=True)
+    gps_lng = serializers.FloatField(required=False, allow_null=True)
 
     @staticmethod
     def _is_valid_phone(value: str) -> bool:
-        return value.strip().startswith("+") and value.strip()[1:].isdigit() and 10 <= len(value.strip()[1:]) <= 15
+        stripped = value.strip()
+        return (
+            stripped.startswith("+")
+            and stripped[1:].isdigit()
+            and 10 <= len(stripped[1:]) <= 14
+            and bool(ZAMBIAN_PHONE_RE.match(stripped))
+        )
+
+    def validate_password(self, value):
+        cleaned = str(value or "")
+        if not cleaned:
+            return ""
+        validate_password(cleaned)
+        return cleaned
 
     def validate_phone_number(self, value):
         normalized = normalize_phone_number(value)

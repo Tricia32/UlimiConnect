@@ -323,7 +323,11 @@ class FarmerService:
             if required:
                 raise ValueError("Phone number is required.")
             return ""
-        if raw.startswith("0"):
+        if raw.startswith("+2600") and len(raw) == 14:
+            raw = f"+260{raw[5:]}"
+        elif raw.startswith("2600") and len(raw) == 13:
+            raw = f"+260{raw[4:]}"
+        elif raw.startswith("0"):
             raw = f"+260{raw[1:]}"
         elif raw.startswith("260"):
             raw = f"+{raw}"

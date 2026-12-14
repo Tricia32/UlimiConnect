@@ -65,7 +65,11 @@ ROLES_REQUIRING_DISTRICT = {
 
 
 def normalize_phone_number(value: str) -> str:
-    normalized = str(value or "").replace(" ", "").strip()
+    normalized = re.sub(r"[\s-]+", "", str(value or "").strip())
+    if normalized.startswith("+2600") and len(normalized) == 14:
+        return f"+260{normalized[5:]}"
+    if normalized.startswith("2600") and len(normalized) == 13:
+        return f"+260{normalized[4:]}"
     if normalized.startswith("0"):
         return f"+260{normalized[1:]}"
     if normalized.startswith("260"):
@@ -121,6 +125,7 @@ class AccountLockedError(Exception):
 
 class OTPService:
     OTP_TTL_SECONDS = 600
+    SIGNUP_SESSION_TTL_SECONDS = 3600
     PASSWORD_RESET_TOKEN_TTL_SECONDS = 900
     MAX_ATTEMPTS = 5
     ATTEMPTS_WINDOW_SECONDS = 900
@@ -193,7 +198,7 @@ class OTPService:
     def _signup_verified_ttl_seconds() -> int:
         if OTPService._allow_any_otp():
             return 24 * 60 * 60
-        return OTPService.OTP_TTL_SECONDS
+        return OTPService.SIGNUP_SESSION_TTL_SECONDS
 
     @staticmethod
     def generate_otp(phone_number: str) -> str:
@@ -562,8 +567,10 @@ class UserService:
     @staticmethod
     @transaction.atomic
     def register_farmer_signup(data: dict):
-        phone_number = data["phone_number"]
-        email = data.get("email") or None
+        from django.db import DataError, IntegrityError
+
+        phone_number = normalize_phone_number(data["phone_number"])
+        email = (data.get("email") or "").strip() or None
         password = data["password"]
 
         if User.objects.filter(phone_number=phone_number).exists():
@@ -573,51 +580,68 @@ class UserService:
 
         first_name = data["first_name"].strip()
         last_name = data["last_name"].strip()
-        full_name = f"{first_name} {last_name}".strip()
+        full_name = f"{first_name} {last_name}".strip()[:150]
 
-        user = User.objects.create_user(
-            email=email,
-            password=password,
-            first_name=first_name,
-            last_name=last_name,
-            full_name=full_name,
-            phone_number=phone_number,
-            role="farmer",
-            must_change_password=False,
-        )
+        resolved_email = email
+        if not resolved_email:
+            candidate_email = f"{phone_number.strip('+')}@ulimiconnect.local"
+            if User.objects.filter(email__iexact=candidate_email).exists():
+                candidate_email = f"{phone_number.strip('+')}.{secrets.token_hex(3)}@ulimiconnect.local"
+            resolved_email = candidate_email
+
+        try:
+            user = User.objects.create_user(
+                email=resolved_email,
+                password=password,
+                first_name=first_name,
+                last_name=last_name,
+                full_name=full_name,
+                phone_number=phone_number,
+                role="farmer",
+                must_change_password=False,
+            )
+        except IntegrityError as exc:
+            raise ValueError("An account with this phone number or email address already exists.") from exc
+        except DataError as exc:
+            raise ValueError("One or more registration fields exceed the maximum allowed length.") from exc
 
         farmer_services_module = import_module("apps.farmers.services")
         farmer_service = farmer_services_module.FarmerService
 
+        farmer_payload = {
+            "user": user,
+            "first_name": first_name,
+            "last_name": last_name,
+            "gender": data["gender"],
+            "date_of_birth": data.get("date_of_birth"),
+            "nrc_number": data["nrc_number"],
+            "phone_number": phone_number,
+            "province_id": data.get("province_id"),
+            "district_id": data.get("district_id"),
+            "camp_id": data.get("camp_id"),
+            "province": data["province"],
+            "district": data["district"],
+            "camp_extension": data["camp_extension"],
+            "village": data.get("village", ""),
+            "ward": data.get("ward", ""),
+            "farming_type": data["farming_type"],
+            "total_land_hectares": data["total_land_hectares"],
+            "cultivated_hectares": data["cultivated_hectares"],
+            "primary_crop": data["primary_crop"],
+            "secondary_crops": data.get("secondary_crops", []),
+            "mobile_money_number": data.get("mobile_money_number", ""),
+            "bank_name": data.get("bank_name", ""),
+            "bank_account_number": data.get("bank_account_number", ""),
+            "nrc_front_image_key": data.get("nrc_front_image_key", ""),
+            "nrc_back_image_key": data.get("nrc_back_image_key", ""),
+        }
+        if data.get("gps_lat") is not None and data.get("gps_lng") is not None:
+            farmer_payload["gps_lat"] = data["gps_lat"]
+            farmer_payload["gps_lng"] = data["gps_lng"]
+
         try:
             farmer = farmer_service.register_farmer(
-                {
-                    "user": user,
-                    "first_name": first_name,
-                    "last_name": last_name,
-                    "gender": data["gender"],
-                    "date_of_birth": data.get("date_of_birth"),
-                    "nrc_number": data["nrc_number"],
-                    "phone_number": phone_number,
-                    "province_id": data.get("province_id"),
-                    "district_id": data.get("district_id"),
-                    "camp_id": data.get("camp_id"),
-                    "province": data["province"],
-                    "district": data["district"],
-                    "camp_extension": data["camp_extension"],
-                    "village": data.get("village", ""),
-                    "ward": data.get("ward", ""),
-                    "farming_type": data["farming_type"],
-                    "total_land_hectares": data["total_land_hectares"],
-                    "cultivated_hectares": data["cultivated_hectares"],
-                    "primary_crop": data["primary_crop"],
-                    "secondary_crops": data.get("secondary_crops", []),
-                    "mobile_money_number": data.get("mobile_money_number", ""),
-                    "bank_name": data.get("bank_name", ""),
-                    "bank_account_number": data.get("bank_account_number", ""),
-                    "nrc_front_image_key": data.get("nrc_front_image_key", ""),
-                    "nrc_back_image_key": data.get("nrc_back_image_key", ""),
-                },
+                farmer_payload,
                 registered_by=None,
             )
         except (
@@ -626,6 +650,10 @@ class UserService:
             farmer_services_module.InvalidNRCError,
         ) as exc:
             raise ValueError(str(exc)) from exc
+        except IntegrityError as exc:
+            raise ValueError("Active farmer with this NRC already exists.") from exc
+        except DataError as exc:
+            raise ValueError("Invalid farm or personal details submitted.") from exc
 
         biometric_verification = data.get("biometric_verification") or {}
         face_template = biometric_verification.get("face_template") or []

@@ -199,6 +199,7 @@ class RegistrationDraft {
     final normalized = _withZambiaPrefix(phoneNumber ?? '');
     return {
       'phone_number': normalized,
+      if (password != null && password!.isNotEmpty) 'password': password,
       'first_name': firstName ?? '',
       'last_name': lastName ?? '',
       'gender': gender ?? 'O',
@@ -260,9 +261,19 @@ class RegistrationDraft {
     return parsed.toStringAsFixed(2);
   }
 
-  /// Ensure Zambian phone numbers have the +260 prefix.
+  /// Ensure Zambian phone numbers have a clean +260XXXXXXXXX prefix.
   String _withZambiaPrefix(String number) {
-    final trimmed = number.trim().replaceAll(RegExp(r'\s+'), '');
+    final trimmed = number.trim().replaceAll(RegExp(r'[\s-]+'), '');
+    if (trimmed.isEmpty) return '';
+    if (trimmed.startsWith('+2600') && trimmed.length == 14) {
+      return '+260${trimmed.substring(5)}';
+    }
+    if (trimmed.startsWith('2600') && trimmed.length == 13) {
+      return '+260${trimmed.substring(4)}';
+    }
+    if (trimmed.startsWith('0') && trimmed.length == 10) {
+      return '+260${trimmed.substring(1)}';
+    }
     if (trimmed.startsWith('+')) return trimmed;
     if (trimmed.startsWith('260')) return '+$trimmed';
     return '+260$trimmed';

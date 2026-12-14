@@ -240,6 +240,37 @@ class ErrorHandler {
   /// user-facing message.
   static String parseHttpErrorBody(dynamic body, {int? statusCode}) {
     if (body is Map<String, dynamic>) {
+      // Ulimi Connect normalized error envelope:
+      // { "error": { "code": "...", "message": "...", "details": ..., "request_id": "..." } }
+      final nestedError = body['error'];
+      if (nestedError is Map<String, dynamic>) {
+        final details = nestedError['details'];
+        if (details is Map<String, dynamic> && details.isNotEmpty) {
+          if (details['raw'] is List && (details['raw'] as List).isNotEmpty) {
+            return (details['raw'] as List).first.toString();
+          }
+          if (details['non_field_errors'] is List &&
+              (details['non_field_errors'] as List).isNotEmpty) {
+            return (details['non_field_errors'] as List).first.toString();
+          }
+          final detailText = _flattenFieldErrors(details);
+          if (detailText.isNotEmpty) {
+            return detailText;
+          }
+        }
+        final nestedMsg = nestedError['message']?.toString().trim() ?? '';
+        final code = nestedError['code']?.toString() ?? '';
+        if (code == 'INTERNAL_SERVER_ERROR' ||
+            (statusCode != null && statusCode >= 500)) {
+          return 'Server error while processing your request. Please try again.';
+        }
+        if (nestedMsg.isNotEmpty) {
+          return nestedMsg;
+        }
+      } else if (nestedError is String && nestedError.trim().isNotEmpty) {
+        return nestedError.trim();
+      }
+
       // DRF standard error shapes
       if (body['detail'] is String && (body['detail'] as String).isNotEmpty) {
         return body['detail'] as String;
@@ -251,23 +282,35 @@ class ErrorHandler {
         return (body['non_field_errors'] as List).first.toString();
       }
       // Flatten field errors: { "phone_number": ["This field is required."] }
-      final buffer = StringBuffer();
-      for (final entry in body.entries) {
-        if (entry.value is List) {
-          for (final item in entry.value as List) {
-            buffer.writeln('${entry.key}: $item');
-          }
-        } else if (entry.value is String) {
-          buffer.writeln('${entry.key}: ${entry.value}');
-        }
-      }
-      final text = buffer.toString().trim();
+      final text = _flattenFieldErrors(body);
       if (text.isNotEmpty) return text;
     }
     if (body is String && body.isNotEmpty) {
       return body;
     }
+    if (statusCode != null && statusCode >= 500) {
+      return 'Server error while processing your request. Please try again.';
+    }
     return 'Request failed${statusCode != null ? ' (error $statusCode)' : ''}.';
+  }
+
+  static String _flattenFieldErrors(Map<String, dynamic> map) {
+    final buffer = StringBuffer();
+    for (final entry in map.entries) {
+      final label = entry.key.replaceAll('_', ' ');
+      if (entry.value is List) {
+        for (final item in entry.value as List) {
+          buffer.writeln(
+            entry.key == 'non_field_errors' || entry.key == 'raw'
+                ? '$item'
+                : '$label: $item',
+          );
+        }
+      } else if (entry.value is String && (entry.value as String).isNotEmpty) {
+        buffer.writeln('$label: ${entry.value}');
+      }
+    }
+    return buffer.toString().trim();
   }
 
   /// Maps an HTTP status code + response body to the appropriate

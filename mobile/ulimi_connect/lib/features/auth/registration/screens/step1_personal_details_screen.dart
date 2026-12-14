@@ -45,11 +45,13 @@ class _Step1PersonalDetailsScreenState
     super.dispose();
   }
 
+  static final _nrcRegex = RegExp(r'^\d{6}/\d{2}/\d$');
+
   bool get _isValid => _firstNameCtrl.text.trim().isNotEmpty &&
         _lastNameCtrl.text.trim().isNotEmpty &&
         _selectedGender != null &&
         _selectedDob != null &&
-        _nrcCtrl.text.trim().isNotEmpty;
+        _nrcRegex.hasMatch(_nrcCtrl.text.trim());
 
   Future<void> _selectDate() async {
     final now = DateTime.now();
@@ -123,6 +125,7 @@ class _Step1PersonalDetailsScreenState
                           border: OutlineInputBorder(),
                         ),
                         textCapitalization: TextCapitalization.words,
+                        onChanged: (_) => setState(() {}),
                         validator: (v) {
                           if (v == null || v.trim().isEmpty) {
                             return 'First name is required';
@@ -141,6 +144,7 @@ class _Step1PersonalDetailsScreenState
                           border: OutlineInputBorder(),
                         ),
                         textCapitalization: TextCapitalization.words,
+                        onChanged: (_) => setState(() {}),
                         validator: (v) {
                           if (v == null || v.trim().isEmpty) {
                             return 'Last name is required';
@@ -209,9 +213,15 @@ class _Step1PersonalDetailsScreenState
                           FilteringTextInputFormatter.digitsOnly,
                           NrcInputFormatter(),
                         ],
+                        onChanged: (_) => setState(() {
+                          if (_nrcError != null) _nrcError = null;
+                        }),
                         validator: (v) {
                           if (v == null || v.trim().isEmpty) {
                             return 'NRC number is required';
+                          }
+                          if (!_nrcRegex.hasMatch(v.trim())) {
+                            return 'Enter a valid 9-digit NRC (000000/00/0)';
                           }
                           return null;
                         },

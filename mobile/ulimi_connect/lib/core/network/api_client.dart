@@ -22,7 +22,7 @@ class ApiClient {
         _http = http.Client() {
     debugPrint('[ApiClient] Initialized with baseUrl: $_baseUrl');
   }
-  static const Duration _requestTimeout = Duration(seconds: 30);
+  static const Duration _requestTimeout = Duration(seconds: 60);
 
   String _baseUrl;
   String? _accessToken;

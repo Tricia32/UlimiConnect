@@ -184,6 +184,9 @@ def _build_database_config() -> dict:
             elif host not in {"localhost", "127.0.0.1", "db"}:
                 options["sslmode"] = "require"
 
+        if "connect_timeout" not in options and host not in {"localhost", "127.0.0.1", "db"}:
+            options["connect_timeout"] = "15"
+
         db_cfg: dict = {
             "ENGINE": "django.contrib.gis.db.backends.postgis",
             "NAME": unquote(parsed.path.lstrip("/")) or "ulimiconnect",

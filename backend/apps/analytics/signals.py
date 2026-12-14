@@ -1,6 +1,8 @@
 """Signals that invalidate and recompute FarmerScore after source data changes."""
 from __future__ import annotations
 
+import logging
+
 from django.db import transaction
 from django.db.models.signals import post_delete, post_save
 from django.dispatch import receiver
@@ -12,16 +14,24 @@ from apps.payments.models import PaymentRecord
 from .services import FarmerCreditScoringService
 from .tasks import recompute_farmer_credit_score
 
+logger = logging.getLogger("apps.analytics.signals")
+
 
 def _schedule_recompute(farmer_id):
     season = FarmerCreditScoringService.current_season()
-    FarmerCreditScoringService.invalidate_cache(farmer_id, season)
+    try:
+        FarmerCreditScoringService.invalidate_cache(farmer_id, season)
+    except Exception:
+        logger.warning("Failed to invalidate FarmerScore cache for farmer %s", farmer_id, exc_info=True)
 
     def enqueue():
         try:
             recompute_farmer_credit_score.delay(str(farmer_id), season)
         except Exception:
-            recompute_farmer_credit_score(str(farmer_id), season)
+            try:
+                recompute_farmer_credit_score(str(farmer_id), season)
+            except Exception:
+                logger.exception("Fallback FarmerScore recompute failed for farmer %s", farmer_id)
 
     transaction.on_commit(enqueue)
 

@@ -7,7 +7,7 @@ class NrcInputFormatter extends TextInputFormatter {
     TextEditingValue newValue,
   ) {
     final digits = newValue.text.replaceAll(RegExp(r'\D'), '');
-    final capped = digits.length > 10 ? digits.substring(0, 10) : digits;
+    final capped = digits.length > 9 ? digits.substring(0, 9) : digits;
     final buffer = StringBuffer();
     for (var i = 0; i < capped.length; i++) {
       if (i == 6 || i == 8) buffer.write('/');
