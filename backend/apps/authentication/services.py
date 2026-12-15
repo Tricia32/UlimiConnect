@@ -77,9 +77,6 @@ def normalize_phone_number(value: str) -> str:
     return normalized
 
 
-NRC_IDENTIFIER_RE = re.compile(r"^\d{6}/\d{2}/\d$")
-
-
 def normalize_nrc_number(value: str) -> str:
     return re.sub(r"\s+", "", str(value or "")).upper()
 
@@ -90,19 +87,12 @@ def normalize_identifier(value: str) -> str:
         return ""
     if "@" in raw:
         return raw.lower()
-    normalized_nrc = normalize_nrc_number(raw)
-    if is_nrc_identifier(normalized_nrc):
-        return normalized_nrc
     return normalize_phone_number(raw)
 
 
 def is_phone_identifier(value: str) -> bool:
     normalized = normalize_identifier(value)
     return normalized.startswith("+") and normalized[1:].isdigit()
-
-
-def is_nrc_identifier(value: str) -> bool:
-    return bool(NRC_IDENTIFIER_RE.fullmatch(normalize_nrc_number(value)))
 
 
 class OTPInvalidError(Exception):
@@ -456,27 +446,6 @@ class UserService:
             return None
 
     @staticmethod
-    def _get_farmer_user_by_nrc(nrc_number: str):
-        """Resolve farmer user by NRC without loading GIS columns on Farmer.
-
-        Loading full Farmer rows (including PointField) on a non-PostGIS / non-SpatiaLite
-        dev DB causes AttributeError on DatabaseOperations. values_list only selects
-        `user_id`, avoiding that path.
-        """
-        farmers_models = import_module("apps.farmers.models")
-        user_id = (
-            farmers_models.Farmer.objects.filter(nrc_number=nrc_number, is_deleted=False)
-            .values_list("user_id", flat=True)
-            .first()
-        )
-        if user_id is None:
-            return None
-        try:
-            return User.objects.get(pk=user_id)
-        except User.DoesNotExist:
-            return None
-
-    @staticmethod
     def _get_user_by_phone(phone_number: str):
         try:
             user = User.objects.get(phone_number=phone_number)
@@ -501,11 +470,11 @@ class UserService:
     @staticmethod
     def get_by_identifier(identifier: str):
         normalized = normalize_identifier(identifier)
-        if is_nrc_identifier(normalized):
-            return UserService._get_farmer_user_by_nrc(normalized)
         if is_phone_identifier(normalized):
             return UserService._get_user_by_phone(normalized)
-        return UserService._get_staff_user_by_email(normalized)
+        if "@" in normalized:
+            return UserService._get_staff_user_by_email(normalized)
+        return None
 
     @staticmethod
     def _reset_failed_login_state(user) -> None:

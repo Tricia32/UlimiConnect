@@ -46,7 +46,7 @@ class LoginSerializer(serializers.Serializer):
     def validate(self, attrs):
         identifier = attrs.get("identifier") or attrs.get("email")
         if not identifier:
-            raise serializers.ValidationError({"identifier": "Email, phone number, or NRC is required."})
+            raise serializers.ValidationError({"identifier": "Email or phone number is required."})
         attrs["identifier"] = normalize_identifier(identifier)
         return attrs
 
@@ -61,7 +61,7 @@ class PasswordResetRequestSerializer(serializers.Serializer):
     def validate(self, attrs):
         identifier = attrs.get("identifier") or attrs.get("phone_number")
         if not identifier:
-            raise serializers.ValidationError({"identifier": "Email, phone number, or NRC is required."})
+            raise serializers.ValidationError({"identifier": "Email or phone number is required."})
         attrs["identifier"] = normalize_identifier(identifier)
         return attrs
 
@@ -80,7 +80,7 @@ class PasswordResetVerifySerializer(serializers.Serializer):
     def validate(self, attrs):
         identifier = attrs.get("identifier") or attrs.get("phone_number")
         if not identifier:
-            raise serializers.ValidationError({"identifier": "Email, phone number, or NRC is required."})
+            raise serializers.ValidationError({"identifier": "Email or phone number is required."})
         attrs["identifier"] = normalize_identifier(identifier)
         return attrs
 
@@ -105,7 +105,7 @@ class PasswordResetConfirmSerializer(serializers.Serializer):
     def validate(self, attrs):
         identifier = attrs.get("identifier") or attrs.get("phone_number")
         if not identifier:
-            raise serializers.ValidationError({"identifier": "Email, phone number, or NRC is required."})
+            raise serializers.ValidationError({"identifier": "Email or phone number is required."})
         attrs["identifier"] = normalize_identifier(identifier)
 
         new_password = attrs.get("new_password") or attrs.get("password") or ""
@@ -134,7 +134,7 @@ class OTPRequestSerializer(serializers.Serializer):
     def validate(self, attrs):
         identifier = attrs.get("identifier") or attrs.get("phone_number")
         if not identifier:
-            raise serializers.ValidationError({"identifier": "Email, phone number, or NRC is required."})
+            raise serializers.ValidationError({"identifier": "Email or phone number is required."})
         attrs["identifier"] = normalize_identifier(identifier)
         return attrs
 
@@ -152,7 +152,7 @@ class OTPVerifySerializer(serializers.Serializer):
     def validate(self, attrs):
         identifier = attrs.get("identifier") or attrs.get("phone_number")
         if not identifier:
-            raise serializers.ValidationError({"identifier": "Email, phone number, or NRC is required."})
+            raise serializers.ValidationError({"identifier": "Email or phone number is required."})
         attrs["identifier"] = normalize_identifier(identifier)
         return attrs
 

@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/farmer_app_controller.dart';
-import '../../core/formatters/nrc_formatter.dart';
 import '../../core/theme.dart';
+import 'sign_in_phone.dart';
 
 class ForgotPasswordScreen extends StatefulWidget {
   const ForgotPasswordScreen({super.key});
@@ -32,18 +31,10 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     super.dispose();
   }
 
-  bool _isValidNrc(String value) {
-    final trimmed = value.trim().replaceAll(RegExp(r'\s+'), '').toUpperCase();
-    return RegExp(r'^\d{6}\/\d{2}\/\d$').hasMatch(trimmed);
-  }
-
-  String _normalizeNrc(String value) =>
-      value.trim().replaceAll(RegExp(r'\s+'), '').toUpperCase();
-
   Future<void> _sendResetCode() async {
     final identifier = _identifierCtrl.text.trim();
-    if (!_isValidNrc(identifier)) {
-      setState(() => _error = 'Enter a valid NRC number (XXXXXX/XX/X).');
+    if (!isValidSignInPhone(identifier)) {
+      setState(() => _error = 'Enter a valid Zambian phone number.');
       return;
     }
     setState(() {
@@ -51,7 +42,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       _error = null;
     });
     final ctrl = context.read<FarmerAppController>();
-    final err = await ctrl.requestPasswordReset(_normalizeNrc(identifier));
+    final err = await ctrl.requestPasswordReset(identifier);
     if (!mounted) return;
     if (err == null) {
       setState(() => _otpSent = true);
@@ -62,7 +53,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   }
 
   Future<void> _resetPassword() async {
-    final identifier = _normalizeNrc(_identifierCtrl.text.trim());
+    final identifier = _identifierCtrl.text.trim();
     final otp = _otpCtrl.text.replaceAll(RegExp(r'\s+'), '');
     final password = _passwordCtrl.text;
     final confirm = _confirmCtrl.text;
@@ -144,7 +135,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                 const SizedBox(height: 16),
               ],
               if (!_otpSent) ...[
-                const Text('NRC Number',
+                const Text('Phone number',
                     style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w600,
@@ -152,13 +143,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                 const SizedBox(height: 8),
                 TextField(
                   controller: _identifierCtrl,
-                  keyboardType: TextInputType.number,
-                  inputFormatters: [
-                    FilteringTextInputFormatter.digitsOnly,
-                    NrcInputFormatter(),
-                  ],
+                  keyboardType: TextInputType.phone,
                   decoration: const InputDecoration(
-                    hintText: 'XXXXXX/XX/X',
+                    hintText: 'Enter your registered phone number',
                     border: OutlineInputBorder(),
                   ),
                 ),

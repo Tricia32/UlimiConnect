@@ -117,7 +117,7 @@ class TestLoginView(TestCase, AuthenticationTestMixin):
         )
         self.assertEqual(response.status_code, 401)
 
-    def test_login_farmer_token_includes_farmer_id(self):
+    def test_farmer_cannot_sign_in_with_nrc(self):
         user = self.create_user(email="farmer@example.com", role="farmer")
         Farmer.objects.create(
             user=user,
@@ -136,11 +136,18 @@ class TestLoginView(TestCase, AuthenticationTestMixin):
             format="json",
         )
 
-        self.assertEqual(response.status_code, 403)
-        self.assertEqual(
-            response.data["detail"],
-            "Please complete sign-in using the OTP sent to your registered device or email.",
-        )
+        self.assertEqual(response.status_code, 401)
+        otp = OTPService.generate_otp(user.phone_number)
+        for endpoint, payload in [
+            ("otp/request", {"password": "Str0ng!Pass123"}),
+            ("otp/verify", {"otp": otp}),
+        ]:
+            response = self.client.post(
+                f"/api/v1/auth/{endpoint}/",
+                {"identifier": "111111/11/1", **payload},
+                format="json",
+            )
+            self.assertEqual(response.status_code, 401)
 
     def test_login_farmer_rejects_email_identifier(self):
         user = self.create_user(email="farmer-email@example.com", role="farmer")
@@ -475,7 +482,7 @@ class TestOTPVerifyView(TestCase, AuthenticationTestMixin):
 
         response = self.client.post(
             "/api/v1/auth/otp/verify/",
-            {"identifier": "222222/22/2", "otp": otp},
+            {"identifier": user.phone_number, "otp": otp},
             format="json",
         )
 
@@ -669,7 +676,7 @@ class TestPublicFarmerSignup(TestCase, AuthenticationTestMixin):
         self.assertEqual(farmer.secondary_crops, ["Groundnuts", "Soybeans"])
         self.assertFalse(farmer.is_verified)
 
-    def test_signup_password_is_used_for_nrc_otp_sign_in(self):
+    def test_signup_password_is_used_for_phone_otp_sign_in(self):
         custom_password = "FarmerPass123"
 
         request_response = self.client.post(
@@ -696,7 +703,7 @@ class TestPublicFarmerSignup(TestCase, AuthenticationTestMixin):
 
         otp_request_response = self.client.post(
             "/api/v1/auth/otp/request/",
-            {"identifier": "654321/12/1", "password": custom_password},
+            {"identifier": self.phone_number, "password": custom_password},
             format="json",
         )
 
@@ -805,7 +812,7 @@ class TestFarmerProvisioningAuthFlow(TestCase, AuthenticationTestMixin):
         )
 
     @patch("apps.farmers.services.SMSService.send")
-    def test_verified_farmer_receives_temp_password_and_logs_in_with_nrc(self, mock_sms):
+    def test_verified_farmer_receives_temp_password_and_logs_in_with_phone(self, mock_sms):
         with self.captureOnCommitCallbacks(execute=True):
             verified_farmer = FarmerService.verify_farmer(self.farmer.id, self.moderator)
         self.assertIsNotNone(verified_farmer.user)
@@ -817,12 +824,13 @@ class TestFarmerProvisioningAuthFlow(TestCase, AuthenticationTestMixin):
         sms_message = mock_sms.call_args.args[1]
         self.assertIn("Your Ulimi Connect registration has been verified", sms_message)
         self.assertRegex(sms_message, r"Your USSD PIN is \d{4}\.")
-        self.assertIn("NRC 333333/33/3", sms_message)
+        self.assertNotIn(self.farmer.nrc_number, sms_message)
+        self.assertIn("registered phone number", sms_message)
         self.assertIn("temporary password UlimiConnect@123", sms_message)
 
         otp_request_response = self.client.post(
             "/api/v1/auth/otp/request/",
-            {"identifier": "333333/33/3", "password": "UlimiConnect@123"},
+            {"identifier": self.farmer.phone_number, "password": "UlimiConnect@123"},
             format="json",
         )
 
@@ -831,7 +839,7 @@ class TestFarmerProvisioningAuthFlow(TestCase, AuthenticationTestMixin):
         otp = OTPService.generate_otp(self.farmer.phone_number)
         otp_verify_response = self.client.post(
             "/api/v1/auth/otp/verify/",
-            {"identifier": "333333/33/3", "otp": otp},
+            {"identifier": self.farmer.phone_number, "otp": otp},
             format="json",
         )
 

@@ -844,15 +844,10 @@ class FarmerAppController extends ChangeNotifier {
     return trimmed.startsWith('+') ? trimmed : '+$trimmed';
   }
 
-  String _normalizeNrc(String value) => value.trim().replaceAll(RegExp(r'\s+'), '').toUpperCase();
-
   String _normalizeIdentifier(String value) {
     final trimmed = value.trim();
     if (trimmed.contains('@')) {
       return trimmed.toLowerCase();
-    }
-    if (RegExp(r'^\d{6}\/\d{2}\/\d$').hasMatch(_normalizeNrc(trimmed))) {
-      return _normalizeNrc(trimmed);
     }
     return _normalizePhone(trimmed);
   }

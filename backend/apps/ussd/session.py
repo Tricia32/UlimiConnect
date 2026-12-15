@@ -24,7 +24,6 @@ def _pin_key(farmer_id: str) -> str:
 def default_session() -> dict[str, Any]:
     return {
         "farmer_id": None,
-        "farmer_nrc": None,
         "language": None,
         "is_authenticated": False,
         "pin_attempts": 0,

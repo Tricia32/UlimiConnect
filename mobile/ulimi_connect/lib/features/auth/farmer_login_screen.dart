@@ -12,10 +12,11 @@ import '../../core/farmer_app_controller.dart';
 import '../../core/l10n/farmer_localization.dart';
 import '../../core/theme.dart';
 import 'forgot_password_screen.dart';
+import 'sign_in_phone.dart';
 import 'registration/providers/registration_provider.dart';
 import 'registration/screens/registration_wrapper_screen.dart';
 
-/// Farmer Login Screen — NRC/password → OTP confirmation.
+/// Farmer Login Screen — Phone/password → OTP confirmation.
 class FarmerLoginScreen extends StatefulWidget {
   const FarmerLoginScreen({super.key, required this.onAuthenticated});
   final VoidCallback onAuthenticated;
@@ -80,7 +81,7 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Please sign in with NRC and Password first, then enable $_biometricType login in Settings.'),
+          content: Text('Please sign in with your phone number and password first, then enable $_biometricType login in Settings.'),
           backgroundColor: AgroColors.primary,
         ),
       );
@@ -114,18 +115,8 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
     super.dispose();
   }
 
-  String get _normalizedIdentifier {
-    final value = _identifierCtrl.text.trim().replaceAll(RegExp(r'\s+'), '').toUpperCase();
-    if (!_driverLogin && RegExp(r'^\d{9}$').hasMatch(value)) {
-      return '${value.substring(0, 6)}/${value.substring(6, 8)}/${value.substring(8)}';
-    }
-    return value;
-  }
-
-  bool _isValidIdentifier(String value) {
-    final trimmed = value.trim().replaceAll(RegExp(r'\s+'), '').toUpperCase();
-    return RegExp(r'^(?:\d{6}/\d{2}/\d|\d{9}|(?:\+260|260|0)[79]\d{8})$').hasMatch(trimmed);
-  }
+  String get _normalizedIdentifier =>
+      _identifierCtrl.text.trim().replaceAll(RegExp(r'\s+'), '');
 
   void _startResendCountdown() {
     _resendSub?.cancel();
@@ -142,8 +133,8 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
     final identifier = _identifierCtrl.text.trim();
     final password = _passwordCtrl.text;
 
-    if ((!_driverLogin && !_isValidIdentifier(identifier)) || (_driverLogin && identifier.isEmpty)) {
-      setState(() => _error = _driverLogin ? localization.t('login.driverIdentifierRequired') : localization.t('login.invalidNrcOrPhone'));
+    if ((!_driverLogin && !isValidSignInPhone(identifier)) || (_driverLogin && identifier.isEmpty)) {
+      setState(() => _error = _driverLogin ? localization.t('login.driverIdentifierRequired') : localization.t('login.invalidPhone'));
       return;
     }
     if (password.trim().isEmpty) {
@@ -252,7 +243,7 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
                       Text(
                         _otpSent
                             ? localization.t(_driverLogin ? 'login.codeSentDriver' : 'login.codeSentPhone')
-                            : localization.t(_driverLogin ? 'login.useDriverPassword' : 'login.useNrcOrPhonePassword'),
+                            : localization.t(_driverLogin ? 'login.useDriverPassword' : 'login.usePhonePassword'),
                         style: const TextStyle(fontSize: 15, color: Color(0xFF6E83A1)),
                       ),
                       const SizedBox(height: 28),
@@ -276,7 +267,7 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
                         ),
                         const SizedBox(height: 24),
                         Text(
-                          localization.t(_driverLogin ? 'login.driverIdentifier' : 'login.nrcOrPhone'),
+                          localization.t(_driverLogin ? 'login.driverIdentifier' : 'login.phoneNumber'),
                           style: const TextStyle(fontSize: 15, color: Color(0xFF5F7BA0)),
                         ),
                         const SizedBox(height: 12),
@@ -286,7 +277,7 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
                           autocorrect: false,
                           onChanged: (_) { if (_error != null) setState(() => _error = null); },
                           decoration: _inputDeco(
-                            hint: localization.t(_driverLogin ? 'login.enterDriverIdentifier' : 'login.enterNrcOrPhone'),
+                            hint: localization.t(_driverLogin ? 'login.enterDriverIdentifier' : 'login.enterPhoneNumber'),
                             prefix: const Padding(
                               padding: EdgeInsets.symmetric(horizontal: 14),
                               child: Icon(Icons.person_outline_rounded, color: AgroColors.primary),

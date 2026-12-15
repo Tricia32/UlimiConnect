@@ -789,7 +789,7 @@ class FarmerService:
                     password_message = ""
                     if temporary_password:
                         password_message = (
-                            f" Use NRC {farmer_ref.nrc_number} and temporary password {temporary_password} to sign in, then complete OTP verification on this phone number. "
+                            f" Use your registered phone number and temporary password {temporary_password} to sign in, then complete OTP verification on this phone number. "
                             "You will be asked to change the password on first login."
                         )
                     SMSService.send(

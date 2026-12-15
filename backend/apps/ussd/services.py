@@ -13,7 +13,7 @@ from django.contrib.auth.hashers import check_password
 from django.utils import timezone
 
 from apps.farmers.models import Farmer
-from apps.farmers.services import FarmerService, InvalidNRCError
+from apps.farmers.services import FarmerService
 from apps.marketplace import ussd as listing_text
 from apps.marketplace.models import ProduceListing
 from apps.marketplace.services import ListingService, MarketplaceError
@@ -199,25 +199,28 @@ class USSDService:
             # Activate the chosen language immediately so the following
             # response (in the same request) is returned in the selected locale.
             translation.activate(st["language"])
-            return _con(_("Please enter your National\nRegistration Card (NRC) number."))
+            return _con(_("Please enter your registered phone number."))
 
         if n == 2:
-            nrc = parts[1].strip()
             try:
-                nrc = FarmerService._validate_nrc(nrc)
-            except InvalidNRCError:
-                return _end(_("Invalid NRC format. Please dial again."))
-            farmer = FarmerService.get_by_nrc(nrc)
+                registered_phone = FarmerService._normalize_zambian_phone(parts[1])
+            except ValueError:
+                return _end(_("Invalid phone number. Please dial again."))
+            try:
+                farmer = Farmer.objects.only("id", "ussd_locked", "pin_hash").get(
+                    phone_number=registered_phone, is_deleted=False
+                )
+            except (Farmer.DoesNotExist, Farmer.MultipleObjectsReturned):
+                farmer = None
             if not farmer:
                 ussd_session.delete_state(session_id)
                 return _end(
                     _(
-                        "NRC not found. Contact your\n"
+                        "Phone number not found. Contact your\n"
                         "Camp Extension Officer to register."
                     )
                 )
             st["farmer_id"] = str(farmer.id)
-            st["farmer_nrc"] = nrc
             st["language"] = st.get("language") or "en"
             if farmer.ussd_locked or st.get("locked"):
                 st["locked"] = True

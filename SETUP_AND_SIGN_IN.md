@@ -76,11 +76,11 @@ For either option, check that the API documentation page opens on the computer a
 
 The demo data command creates verified farmer profiles and accounts. In the app:
 
-1. Enter NRC **`111111/11/1`** and password **`UlimiConnect@2026!`**.
+1. Enter phone number **`0977000202`** and password **`UlimiConnect@2026!`**.
 2. Request the verification code, then enter **`123456`** and submit it. In the default development configuration any six-digit OTP is accepted after requesting a code; an SMS gateway is not needed for this demo.
-3. The farmer dashboard opens after successful sign-in. The cooperative leader demo uses NRC **`333333/33/3`** with the same password.
+3. The farmer dashboard opens after successful sign-in. The cooperative leader demo uses **`0977000205`** with the same password.
 
-The farmer app's sign-in screen expects an NRC, not the email address. The seeded farmer email is `farmer.demo@ulimiconnect.local`; other role accounts are listed in the [main README](README.md#demo-accounts) for API use. The USSD demo PIN `1234` is separate from the app password and OTP.
+The farmer app's sign-in screen uses the registered phone number. Other role accounts are listed in the [main README](README.md#demo-accounts) for API use. The USSD demo PIN `1234` is separate from the app password and OTP.
 
 Demo accounts and the permissive OTP setting are for local development only. Running `seed_demo_data` again resets the demo accounts' passwords to the default; do not run it against a production database.
 
@@ -88,7 +88,7 @@ Demo accounts and the permissive OTP setting are for local development only. Run
 
 - **App cannot reach the server:** confirm the backend is running, visit the API docs on the computer, check `adb devices`, and run `adb reverse tcp:8000 tcp:8000` again. A message such as "Cannot reach the server" on the phone means the app cannot reach your computer, not that the phone is offline. If the server address was changed in the app's settings, reset it to the default there.
 - **Device is missing:** start the emulator or approve USB debugging on the phone; run `flutter doctor`, `flutter devices`, and `adb devices`.
-- **Sign-in fails:** confirm `seed_demo_data` completed, use the farmer NRC and password exactly, and request an OTP before entering the six-digit code. The permissive OTP behavior applies only when enabled in development settings.
+- **Sign-in fails:** confirm `seed_demo_data` completed, use the farmer phone number and password exactly, and request an OTP before entering the six-digit code. The permissive OTP behavior applies only when enabled in development settings.
 - **Port 8000 is in use:** stop the other process or choose another host port and update both sides of `adb reverse` and `BASE_URL` consistently.
 
 The app currently contains farmer profile, market prices, payments, CropGuard and related screens. Marketplace listing and buyer screens are not yet built. Firebase push notifications also require a new project configuration; see the [mobile README](mobile/ulimi_connect/README.md#firebase).

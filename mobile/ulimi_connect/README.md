@@ -4,7 +4,7 @@ Flutter app for smallholder farmers using Ulimi Connect. It talks to the Django 
 
 ## Features
 
-- Sign-up and sign-in with phone OTP, NRC and password, and optional biometric login
+- Farmer sign-in with a registered phone number, password and OTP, with optional biometric login
 - Farmer profile, verification status and a farmer ID card with QR code
 - Market prices
 - Payment history and receipts

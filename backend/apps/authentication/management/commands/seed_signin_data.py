@@ -16,7 +16,6 @@ class DemoAccount:
     full_name: str
     role: str
     is_staff: bool = False
-    nrc: str = ""
 
 
 class Command(BaseCommand):
@@ -29,8 +28,8 @@ class Command(BaseCommand):
         DemoAccount("moderator.demo@ulimiconnect.local", "+260977000110", "Moderator Demo", "moderator"),
         DemoAccount("officer.demo@ulimiconnect.local", "+260977000120", "Extension Officer Demo", "camp_extension_officer"),
         DemoAccount("buyer.demo@ulimiconnect.local", "+260977000130", "Buyer Demo", "buyer"),
-        DemoAccount("farmer.demo@ulimiconnect.local", "+260977000202", "Farmer Demo", "farmer", False, nrc="111111/11/1"),
-        DemoAccount("leader.demo@ulimiconnect.local", "+260977000205", "Cooperative Leader Demo", "farmer_cooperative_leader", False, nrc="333333/33/3"),
+        DemoAccount("farmer.demo@ulimiconnect.local", "+260977000202", "Farmer Demo", "farmer", False),
+        DemoAccount("leader.demo@ulimiconnect.local", "+260977000205", "Cooperative Leader Demo", "farmer_cooperative_leader", False),
     ]
 
     def add_arguments(self, parser):
@@ -54,8 +53,7 @@ class Command(BaseCommand):
         self.stdout.write(f"Password for all demo accounts: {password}")
         self.stdout.write("Accounts:")
         for account in self.DEMO_ACCOUNTS:
-            nrc_info = f" | NRC: {account.nrc}" if account.nrc else ""
-            self.stdout.write(f"- {account.email} | {account.phone} | {account.role}{nrc_info}")
+            self.stdout.write(f"- {account.email} | {account.phone} | {account.role}")
 
     def _upsert_user(
         self,

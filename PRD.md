@@ -123,7 +123,7 @@ These were kept at the project owner's request. None is required for the first v
 | ID | Requirement | Role | Priority | Status |
 |---|---|---|---|---|
 | ACC-001 | A user signs up with a phone number verified by a one-time code sent by SMS | Farmer, Buyer | MUST | Built |
-| ACC-002 | Sign-in uses password then one-time code; farmers may sign in with their NRC | All | MUST | Built |
+| ACC-002 | Sign-in uses password then one-time code; farmers use their registered phone number | All | MUST | Built |
 | ACC-003 | A buyer registers as a household, school, small business, restaurant or other | Buyer | MUST | API only |
 | ACC-004 | A buyer cannot register without accepting the platform terms, which state that the platform connects people and that deals are made between them. The time of acceptance is stored | Buyer | MUST | API only |
 | ACC-005 | A buyer cannot register without agreeing that their phone number is shared with farmers they contact. The time is stored | Buyer | MUST | API only |
@@ -200,7 +200,7 @@ These were kept at the project owner's request. None is required for the first v
 
 | ID | Requirement | Role | Priority | Status |
 |---|---|---|---|---|
-| USD-001 | A farmer signs in on USSD with NRC and a four-digit PIN; three wrong PINs lock the account | Farmer | MUST | Built |
+| USD-001 | A farmer signs in on USSD with a registered phone number and a four-digit PIN; three wrong PINs lock the account | Farmer | MUST | Built |
 | USD-002 | A farmer posts a listing on USSD in five steps: produce, quantity, unit, price, confirm | Farmer | MUST | Built |
 | USD-003 | The confirmation step states that buyers will get the farmer's phone number | System | MUST | Built |
 | USD-004 | A farmer sees open listings with the number of interested buyers, and can mark one sold or remove it | Farmer | MUST | Built |
@@ -386,7 +386,7 @@ The first version is accepted when every MUST requirement can be demonstrated an
 | AC-09 | Trust | A rating is refused before the farmer confirms the deal, accepted once after, and refused a second time | Yes |
 | AC-10 | Moderation | A buyer reports a listing; it appears in the moderator's queue; the moderator removes it with a reason; the farmer is sent the reason by SMS; buyers can no longer open it | Yes |
 | AC-11 | Moderation | A buyer or farmer cannot remove a listing or read the report queue | Yes |
-| AC-12 | USSD | A farmer signs in with NRC and PIN, posts a listing in five steps, and receives the reference code on screen | Yes |
+| AC-12 | USSD | A farmer signs in with a registered phone number and PIN, posts a listing in five steps, and receives the reference code on screen | Yes |
 | AC-13 | USSD | A farmer marks a listing sold from the USSD menu | Yes |
 | AC-14 | App | A farmer posts a listing and confirms a deal in the mobile app | No; screens not built |
 | AC-15 | Buyer client | A buyer registers, searches and contacts a farmer without developer tools | No; client not built |

@@ -68,8 +68,8 @@ Production settings (`config.settings.production`) require PostgreSQL with PostG
 | `moderator.demo@ulimiconnect.local` | Moderator |
 | `officer.demo@ulimiconnect.local` | Extension officer |
 | `buyer.demo@ulimiconnect.local` | Buyer |
-| `farmer.demo@ulimiconnect.local` | Farmer, NRC `111111/11/1`, USSD PIN `1234` |
-| `leader.demo@ulimiconnect.local` | Cooperative leader, NRC `333333/33/3`, USSD PIN `1234` |
+| `0977000202` | Farmer, USSD PIN `1234` |
+| `0977000205` | Cooperative leader, USSD PIN `1234` |
 
 Sign-in is password then OTP. In development any OTP code is accepted while `ALLOW_ANY_OTP_IN_DEBUG=1`.
 

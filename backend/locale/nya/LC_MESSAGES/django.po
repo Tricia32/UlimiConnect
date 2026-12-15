@@ -135,20 +135,18 @@ msgstr ""
 "4 Tonga"
 
 #: apps/ussd/services.py:200
-msgid ""
-"Please enter your National\n"
-"Registration Card (NRC) number."
-msgstr "Chonde lembani nambala ya National Registration Card (NRC)."
+msgid "Please enter your registered phone number."
+msgstr "Chonde lembani nambala ya foni."
 
 #: apps/ussd/services.py:208
-msgid "Invalid NRC format. Please dial again."
-msgstr "Nambala ya NRC si yolondola. Chonde yesaninso."
+msgid "Invalid phone number. Please dial again."
+msgstr "Nambala ya foni si yolondola. Chonde yesaninso."
 
 #: apps/ussd/services.py:214
 msgid ""
-"NRC not found. Contact your\n"
+"Phone number not found. Contact your\n"
 "Camp Extension Officer to register."
-msgstr "Satapeza NRC. Lumikizanani ndi Camp Extension Officer kuti mulowemo."
+msgstr "Satapeza nambala ya foni. Lumikizanani ndi Camp Extension Officer kuti mulowemo."
 
 #: apps/ussd/services.py:228
 msgid ""

@@ -256,7 +256,7 @@ class LoginView(APIView):
 class OTPRequestView(APIView):
     """POST /api/v1/auth/otp/request/ — validates password if provided, then sends *login* OTP.
 
-    If the client omits ``password``, the user is resolved by identifier only (staff phone/email/NRC).
+    If the client omits ``password``, the user is resolved by identifier only (phone or staff email).
     For users who forgot their password, use ``/api/v1/auth/password-reset/request/`` instead so a
     dedicated reset code is sent (never mix login OTP with password-reset confirm).
     """
@@ -406,7 +406,7 @@ class PasswordResetRequestView(APIView):
     throttle_scope = "password_reset"
 
     _GENERIC_DETAIL = (
-        "If an account exists for this email, phone number, or NRC, a password reset code has been sent."
+        "If an account exists for this email or phone number, a password reset code has been sent."
     )
 
     @extend_schema(
