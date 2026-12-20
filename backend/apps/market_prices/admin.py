@@ -5,7 +5,7 @@ from .models import MarketPrice, PriceAlert
 
 @admin.register(MarketPrice)
 class MarketPriceAdmin(admin.ModelAdmin):
-    list_display = ("commodity", "source", "price_zmw", "unit", "province", "season", "recorded_at", "is_active")
+    list_display = ("commodity", "source", "price_zmw", "unit", "province", "district", "market_name", "observed_on", "is_active")
     list_filter = ("commodity", "source", "unit", "province", "season", "is_active")
     search_fields = ("commodity", "source", "province", "season")
     readonly_fields = ("recorded_at",)
