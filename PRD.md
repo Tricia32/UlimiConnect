@@ -2,12 +2,12 @@
 
 | | |
 |---|---|
-| **Status** | Draft v0.2 |
-| **Date** | 6 December 2026 |
+| **Status** | Draft v0.3 |
+| **Date** | 20 December 2026 |
 | **Sources** | *Ulimi Connect Feasibility Study* (Patricia Mwansa, Zambia University College of Technology); the AgroChain codebase and PRD, from which this system is derived |
 | **Stage** | Cohort prototype |
 
-**What changed since v0.1.** The system is no longer a blank page. The backend and farmer app were derived from AgroChain with its FRA and FISP features removed, and a marketplace was added to the backend. This version restructures the PRD along the lines of the AgroChain PRD: personas, numbered requirements per module with an owner role and priority, a role and access matrix, architecture, security, integrations and acceptance criteria. It also records what is already built.
+**Current scope.** The prototype connects produce listings, buyer offers and collection. The initial Nchelenge agricultural officer response (16 December 2026) informed these changes. Farmers and trading partners still need to validate the approach in the pilot area. See [pilot walkthrough](PILOT.md).
 
 **How to read the requirement tables.**
 
@@ -20,11 +20,11 @@
 
 ### 1.1 Vision statement
 
-A smallholder farmer anywhere in Zambia can tell buyers what they have for sale, on any phone, and be contacted by a buyer directly. Fewer middlemen, better prices for the farmer, lower prices for the buyer.
+Farmers should be able to compare prices and trading partners, see what they will earn after transport and agree on collection before harvesting. Traders can provide bulk purchasing and collection alongside other buyers.
 
 ### 1.2 Goal for the cohort period
 
-A working prototype, not profit. The first version stays small: listings, buyer search and contact. Payment and delivery stay outside the platform, which keeps the system simple and reduces risk.
+Test whether farmers can make an informed sale and arrange collection. The platform records prices and transport fees. The parties settle payment independently.
 
 ### 1.3 Scope of the first version
 
@@ -32,7 +32,7 @@ A working prototype, not profit. The first version stays small: listings, buyer 
 |---|---|
 | Geography | Farmers and buyers in and around Lusaka |
 | Farmers | A small group, onboarded through cooperatives, extension officers and community groups |
-| Channels | Android app for farmers, USSD and SMS for basic phones |
+| Channels | Android app for farmers, buyers and drivers, farmer USSD, SMS and a staff operations website |
 | Languages | English, with Bemba and Nyanja for existing menus |
 | Money | None handled by the platform |
 
@@ -43,7 +43,8 @@ A working prototype, not profit. The first version stays small: listings, buyer 
 | **Farmer (smartphone)** | Smallholder with an Android phone and some data | List produce quickly, be found, be contacted | App |
 | **Farmer (basic phone)** | Smallholder with a basic phone, or with poor or no internet | The same, through menus and SMS | USSD, SMS |
 | **Cooperative leader** | A farmer who also represents a cooperative | See members and group activity | App |
-| **Buyer** | Household, school, small business or restaurant | Find produce nearby, compare, contact the farmer | API today; buyer screens not built |
+| **Buyer** | Trader, cooperative, household, school, business or restaurant | Find produce and make an offer | Android |
+| **Driver** | Transport provider | Quote a fee and fulfil an agreed trip | Android |
 | **Extension officer** | Camp extension officer or community group lead | Register farmers, vouch for them, list on their behalf | API today |
 | **Moderator** | Project team member, scoped to a district | Take down fake listings and ratings | API today |
 | **System administrator** | Project lead | Manage users and settings | API today |
@@ -62,11 +63,12 @@ A working prototype, not profit. The first version stays small: listings, buyer 
 
 | # | Problem | Who it hurts | Severity |
 |---|---|---|---|
-| P1 | Farmers sell through middlemen who buy at low prices | Farmer | Critical |
-| P2 | Farmers lose produce because they cannot find a buyer in time | Farmer | Critical |
+| P1 | Farmers have little choice when only one buyer can collect | Farmer | Critical |
+| P2 | Uncertain collection makes it hard to plan harvests | Farmer | Critical |
 | P3 | Farmers have little visibility into market prices | Farmer | High |
-| P4 | Buyers pay more than they should because supply chains are long | Buyer | High |
-| P5 | Farmers and buyers have no basis for trusting a stranger | Both | High |
+| P4 | Headline prices can hide transport costs and incompatible units | Farmer and buyer | High |
+| P5 | Farmers and buyers need to assess unfamiliar trading partners | Both | High |
+| P6 | Carrying produce, poor connectivity or complex menus can prevent participation | Farmer | High |
 
 Demand for a platform that addresses these is still an assumption. User research must confirm it (see section 12 and section 17).
 
@@ -74,11 +76,12 @@ Demand for a platform that addresses these is still an assumption. User research
 
 ### 4.1 Core flow
 
-1. A verified farmer posts what they have: produce, quantity, unit and asking price.
-2. A buyer searches listings and finds one.
-3. The buyer contacts the farmer. The farmer gets the buyer's name and number by SMS; the buyer sees the farmer's number.
-4. They agree price and delivery between themselves.
-5. When the farmer confirms the deal happened, each can rate the other.
+1. A verified farmer lists one lot, its asking price per unit, collection landmark and ready date. The app also allows an optional public meeting pin. The platform never copies farm GPS into this pin.
+2. Buyers can search by crop or code, place, unit and price. Contact shares phone numbers by consent. Buyers can make a whole-lot offer with a pickup date and choose collection or delivery.
+3. For delivery, registered drivers see the load, route and date. Each driver can quote one fee. The farmer compares the total after each fee. Buyer collection costs the farmer zero in this comparison.
+4. Accepting a choice reserves the lot and closes competing enquiries. A selected driver quote creates an assigned delivery. Buyer collection requires no driver booking.
+5. On a delivery, the driver records collection, transit and delivery. The buyer confirms receipt and the farmer confirms the sale. Both can rate the transaction. Payment remains between the parties.
+6. Before receipt, either party can release a buyer pickup. A booked driver trip must first be cancelled through operations. For a new negotiation, place a fresh offer. Use the standalone transport form only for a separate trip.
 
 ### 4.2 Modules
 
@@ -93,7 +96,17 @@ Demand for a platform that addresses these is still an assumption. User research
 | Market prices | Reference and open-market prices; price alerts | P3 |
 | USSD and SMS | The farmer flow on a basic phone | P2 |
 
-### 4.3 Supporting modules carried over from AgroChain
+### 4.3 Offers and collection
+
+| ID | Requirement | How to verify |
+|---|---|---|
+| OFF-001 | Compare whole-lot offers by amount remaining after the selected transport fee | Use the two offers in the pilot walkthrough |
+| OFF-002 | Only an available driver can submit a fee for a delivery request. Driver listings omit buyers’ bids and phone numbers | Compare the driver feed with the farmer view |
+| OFF-003 | Acceptance reserves the lot, closes rival offers and assigns the selected driver once | Retry acceptance and inspect the operations timeline |
+| OFF-004 | The buyer confirms receipt before the seller closes a priced sale | Try premature confirmation, then complete both steps |
+| OFF-005 | Keep weights and local volumes separate | K5/kg and K250/50 kg are equal. A meda stays separate |
+
+### 4.4 Supporting modules carried over from AgroChain
 
 These were kept at the project owner's request. None is required for the first version.
 
@@ -106,15 +119,15 @@ These were kept at the project owner's request. None is required for the first v
 | WhatsApp bot | A farmer's open listings and commodity prices by chat | Built |
 | Yield prediction | Seasonal yield estimate per farmer | Built |
 
-### 4.4 Channels
+### 4.5 Channels
 
 | Channel | Users | Status |
 |---|---|---|
-| Farmer mobile app (Flutter, Android first) | Farmers, cooperative leaders | Built for profile, prices, payments, CropGuard, FarmerScore. Listing screens not built |
+| Farmer mobile app | Farmers, cooperative leaders | Listings, comparison, prices, pickup and sale confirmation |
 | USSD menu | Farmers on any phone | Built |
 | SMS | Farmers and buyers (notifications, contact) | Built |
-| Buyer app or web | Buyers | Not built. The API is ready |
-| Staff console | Extension officers, moderators, administrators | Not built. The API and the Django admin are available |
+| Buyer mode in Flutter | Buyers, traders, cooperatives | Registration, search, offers, receipt and ratings |
+| Staff console | Officers, moderators and administrators | Operations web for transport and Django admin for moderation |
 
 ## 5. Functional requirements
 
@@ -124,9 +137,9 @@ These were kept at the project owner's request. None is required for the first v
 |---|---|---|---|---|
 | ACC-001 | A user signs up with a phone number verified by a one-time code sent by SMS | Farmer, Buyer | MUST | Built |
 | ACC-002 | Sign-in uses password then one-time code; farmers use their registered phone number | All | MUST | Built |
-| ACC-003 | A buyer registers as a household, school, small business, restaurant or other | Buyer | MUST | API only |
-| ACC-004 | A buyer cannot register without accepting the platform terms, which state that the platform connects people and that deals are made between them. The time of acceptance is stored | Buyer | MUST | API only |
-| ACC-005 | A buyer cannot register without agreeing that their phone number is shared with farmers they contact. The time is stored | Buyer | MUST | API only |
+| ACC-003 | Buyer registration includes traders, cooperatives and existing buyer types | Buyer | MUST | Built |
+| ACC-004 | A buyer cannot register without accepting the platform terms, which state that the platform connects people and that deals are made between them. The time of acceptance is stored | Buyer | MUST | Built |
+| ACC-005 | A buyer cannot register without agreeing that their phone number is shared with farmers they contact. The time is stored | Buyer | MUST | Built |
 | ACC-006 | A farmer cannot post a listing without agreeing that their phone number is shared with buyers who enquire. The time is stored on each listing | Farmer | MUST | Built |
 | ACC-007 | A farmer accepts the platform terms at sign-up, and the time is stored | Farmer | MUST | Not built |
 | ACC-008 | The same phone number identifies a farmer in the app and on USSD | Farmer | MUST | Built |
@@ -149,12 +162,12 @@ These were kept at the project owner's request. None is required for the first v
 
 | ID | Requirement | Role | Priority | Status |
 |---|---|---|---|---|
-| LST-001 | A farmer creates a listing with produce, quantity, unit and asking price per unit | Farmer | MUST | API and USSD built; app screen not built |
-| LST-002 | Units offered: kg, 25 kg bag, 50 kg bag, tonne, crate, bunch, each | Farmer | MUST | Built |
+| LST-001 | A farmer creates a listing with produce, quantity, unit and asking price per unit | Farmer | MUST | Built |
+| LST-002 | Units include meda (5 L), kg, 25 kg bag, 50 kg bag, tonne, crate, bunch and each | Farmer | MUST | Built |
 | LST-003 | Listing location is copied from the farmer's profile; the farmer may add a collection note | System | MUST | Built |
 | LST-004 | Each listing has a short reference code that can be read out over the phone | System | MUST | Built |
-| LST-005 | A farmer can edit quantity, price, unit and description while the listing is active | Farmer | MUST | API only |
-| LST-006 | A farmer can mark a listing sold or withdraw it | Farmer | MUST | API and USSD built |
+| LST-005 | Edit active listings after declining open priced offers | Farmer | MUST | Built |
+| LST-006 | A farmer can mark a listing sold or withdraw it | Farmer | MUST | Built |
 | LST-007 | A listing closes automatically 30 days after posting | System | SHOULD | Built |
 | LST-008 | An extension officer can post a listing on behalf of a farmer | Officer | SHOULD | API only |
 | LST-009 | A farmer has at most 20 open listings | System | SHOULD | Built |
@@ -164,32 +177,32 @@ These were kept at the project owner's request. None is required for the first v
 
 | ID | Requirement | Role | Priority | Status |
 |---|---|---|---|---|
-| SRC-001 | A buyer searches open listings by text | Buyer | MUST | API only |
-| SRC-002 | A buyer filters by province, district, unit, crop type and price range | Buyer | MUST | API only |
+| SRC-001 | A buyer searches open listings by text | Buyer | MUST | Built |
+| SRC-002 | Filter by crop text, district, province, unit and price range | Buyer | MUST | Built |
 | SRC-003 | Sold, withdrawn, expired and removed listings never appear in search | System | MUST | Built |
 | SRC-004 | Search results show the seller's first name and last initial, verified status, cooperative and rating, and never the phone number | System | MUST | Built |
-| SRC-005 | A buyer can look up a listing by its reference code | Buyer | SHOULD | API only |
+| SRC-005 | A buyer can look up a listing by its reference code | Buyer | SHOULD | Built |
 | SRC-006 | A buyer can search by distance from their location | Buyer | COULD | Not built |
 
 ### 5.5 Contact
 
 | ID | Requirement | Role | Priority | Status |
 |---|---|---|---|---|
-| CON-001 | A buyer contacts the farmer from a listing, with an optional message and quantity | Buyer | MUST | API only |
+| CON-001 | Exchange numbers or make an offer for the full quantity with an optional message | Buyer | MUST | Built |
 | CON-002 | The farmer receives an SMS with the buyer's name, phone number and the listing reference, so contact works on a basic phone | System | MUST | Built |
 | CON-003 | The buyer sees the farmer's name and phone number only after contacting them | System | MUST | Built |
 | CON-004 | A failed SMS does not block the contact; the inquiry is still recorded | System | MUST | Built |
 | CON-005 | A buyer contacting the same listing twice does not trigger a second SMS | System | MUST | Built |
 | CON-006 | Farmer and buyer each see their own inquiries; nobody else can | System | MUST | Built |
-| CON-007 | The farmer can mark an inquiry as responded, declined or completed; the buyer can cancel | Farmer, Buyer | SHOULD | API only |
+| CON-007 | The farmer can mark an inquiry as responded, declined or completed; the buyer can cancel | Farmer, Buyer | SHOULD | Built |
 
 ### 5.6 Trust and moderation
 
 | ID | Requirement | Role | Priority | Status |
 |---|---|---|---|---|
-| TRU-001 | Farmer and buyer can rate each other from 1 to 5, with a comment | Farmer, Buyer | SHOULD | API only |
+| TRU-001 | Farmer and buyer can rate each other from 1 to 5, with a comment | Farmer, Buyer | SHOULD | Built |
 | TRU-002 | A rating is only possible after the farmer confirms that the deal happened, and only once per deal per person | System | SHOULD | Built |
-| TRU-003 | Any signed-in user can report a listing as fake, unavailable, wrongly priced or offensive | All | MUST | API only |
+| TRU-003 | Any signed-in user can report a listing as fake, unavailable, wrongly priced or offensive | All | MUST | Built |
 | TRU-004 | A moderator sees a queue of reported listings | Moderator | MUST | API only |
 | TRU-005 | A moderator removes a listing with a stated reason; the farmer is told the reason by SMS | Moderator | MUST | Built |
 | TRU-006 | A moderator can restore a listing and dismiss a report | Moderator | SHOULD | API only |
@@ -205,15 +218,15 @@ These were kept at the project owner's request. None is required for the first v
 | USD-003 | The confirmation step states that buyers will get the farmer's phone number | System | MUST | Built |
 | USD-004 | A farmer sees open listings with the number of interested buyers, and can mark one sold or remove it | Farmer | MUST | Built |
 | USD-005 | A farmer checks market prices on USSD | Farmer | SHOULD | Built |
-| USD-006 | USSD menus are available in English, Bemba, Nyanja and Tonga | Farmer | SHOULD | Sign-in and PIN menus built. The new selling menus are English only |
+| USD-006 | USSD menus are available in English, Bemba, Nyanja and Tonga | Farmer | SHOULD | Sign-in and PIN menus built. New marketplace menus include draft Bemba, Nyanja and Tonga. Local review and translation of remaining fallback messages pending |
 | USD-007 | A buyer can search and contact over USSD | Buyer | COULD | Not built |
 
 ### 5.8 Market prices
 
 | ID | Requirement | Role | Priority | Status |
 |---|---|---|---|---|
-| PRC-001 | The platform shows open-market prices for main commodities, refreshed daily from ZNFU | Farmer | SHOULD | Built |
-| PRC-002 | An administrator sets a reference price per commodity | Admin | SHOULD | API only |
+| PRC-001 | Show dated local observations and separate exchange quotes. Verify live refresh before rollout | Farmer | SHOULD | Built |
+| PRC-002 | An administrator records prices by location, source, date and unit | Admin | SHOULD | Django admin |
 | PRC-003 | Farmers growing a commodity receive an SMS when the market price moves far from the reference price | System | COULD | Built |
 | PRC-004 | Prices cover vegetables and other produce commonly listed, not only grains | Farmer | SHOULD | Not built |
 | PRC-005 | Average listing prices on the platform feed the price view | System | COULD | Not built |
@@ -232,7 +245,7 @@ These were kept at the project owner's request. None is required for the first v
 | ID | Requirement | Target |
 |---|---|---|
 | NFR-001 | **Light app.** The app must stay small and use little data | To be set after measuring the current build |
-| NFR-002 | **Works without internet.** Every MUST farmer action is available on USSD | Met for listing, closing a listing and prices |
+| NFR-002 | **Works without internet.** Every MUST farmer action is available on USSD | Menus for posting, closing, prices, offers and pickup requests. Carrier test pending |
 | NFR-003 | **USSD screen length.** Each USSD screen fits in 182 characters | To be verified on a real handset |
 | NFR-004 | **Low cost.** Open-source tools; running costs limited to hosting, SMS and USSD | Costs not yet quoted |
 | NFR-005 | **Simple to use.** A farmer unfamiliar with apps can post a listing unaided | To be tested with users |
@@ -333,17 +346,18 @@ The study sets no targets. Numbers need to be set once the size of the test grou
 | Farmers verified who post at least one listing | Farmer adoption |
 | Share of listings posted through USSD | Whether the basic-phone channel matters |
 | Listings that receive at least one inquiry | Whether buyers find what they need |
-| Inquiries the farmer confirms as completed deals | Whether the platform shortens the chain |
+| Lots receiving at least two offers and pickups agreed before the ready date | Choice and planning |
+| Sales confirmed by both parties and collections by the agreed date | Completion and reliability |
 | Listings removed by moderators, as a share of all listings | Listing quality |
 | Average rating, and share of completed deals that are rated | Trust |
 
 ## 13. Out of scope for the first version
 
 - **In-app payment.** The code exists and is switched off in practice: nothing in the core flow takes money.
-- **Delivery and logistics.**
+- **Operating a transport fleet.** Drivers and partners provide vehicles and confirm road access.
 - **Revenue.** Commission on sales, a monthly fee for larger buyers, and partnerships with agricultural organisations are possibilities for later.
 - **Government programme features.** FRA purchasing and FISP input subsidies were removed from the inherited code.
-- **A web application.**
+- **A separate public buyer website.** Buyers use the Android app.
 
 ## 14. Risks
 
@@ -351,7 +365,7 @@ The study sets no targets. Numbers need to be set once the size of the test grou
 |---|---|---|---|
 | Demand is unproven | Medium | High | Interviews before and during the build; review after user testing |
 | Low farmer adoption | Medium | High | Start with a small group; work through cooperatives, extension officers and community groups |
-| Buyers have no way to use the platform yet | High | High | Build buyer screens next; see section 15 |
+| Too few local buyers or drivers | High | High | Recruit traders, cooperatives and transporters before the pilot |
 | Poor internet in rural areas | High | Medium | USSD and SMS; keep the app light |
 | Fake or unreliable listings | Medium | Medium | Verified farmers only; reports; moderator takedown; ratings |
 | SMS and USSD costs exceed the budget | Medium | Medium | Get quotes; one SMS per inquiry, not per message |
@@ -364,8 +378,8 @@ The study sets no targets. Numbers need to be set once the size of the test grou
 |---|---|---|---|
 | **0. Research** | Speak to farmers and buyers in and around Lusaka | Demand assumption confirmed or revised | Not started |
 | **1. Backend core** | Accounts, consent, farmer registry, listings, search, contact, moderation, USSD selling | A farmer can list and a buyer can contact them through the API | Done |
-| **2. Farmer app screens** | Post, edit and close listings; see inquiries; confirm deals; rate | A farmer can do the whole flow in the app | Not started |
-| **3. Buyer client** | Sign-up, search, listing detail, contact, rate | A buyer can do the whole flow without the API tools | Not started |
+| **2. Farmer app screens** | Post, edit and close listings; see inquiries; confirm deals; rate | A farmer can do the whole flow in the app | Implemented, pending field validation |
+| **3. Buyer client** | Sign-up, search, listing detail, contact, rate | A buyer can do the whole flow without the API tools | Implemented, pending field validation |
 | **4. Launch readiness** | Africa's Talking account and USSD code, hosting, translations of new menus, own Firebase project and branding | The stack runs on a public server with real SMS | Not started |
 | **5. User testing and review** | Test with a small group of farmers and buyers | Results reviewed and next steps decided | Not started |
 
@@ -388,8 +402,8 @@ The first version is accepted when every MUST requirement can be demonstrated an
 | AC-11 | Moderation | A buyer or farmer cannot remove a listing or read the report queue | Yes |
 | AC-12 | USSD | A farmer signs in with a registered phone number and PIN, posts a listing in five steps, and receives the reference code on screen | Yes |
 | AC-13 | USSD | A farmer marks a listing sold from the USSD menu | Yes |
-| AC-14 | App | A farmer posts a listing and confirms a deal in the mobile app | No; screens not built |
-| AC-15 | Buyer client | A buyer registers, searches and contacts a farmer without developer tools | No; client not built |
+| AC-14 | App | Farmer lists a crop and confirms a sale after receipt | Implemented, field test pending |
+| AC-15 | Buyer | Buyer registers, searches and contacts a farmer | Implemented, field test pending |
 | AC-16 | Launch | The USSD flow works on a real handset through a registered code | No |
 
 ## 17. Open questions
@@ -406,7 +420,7 @@ Still open:
 2. **Buyer client.** A buyer app, a web page, or USSD for buyers? This decides phase 3.
 3. **Costs.** What are the actual hosting, SMS, USSD code and app store costs?
 4. **Local language.** Bemba or Nyanja first for the new selling menus?
-5. **Should the buyer also confirm a deal?** Today only the farmer does, so a farmer could confirm a deal that did not happen in order to rate a buyer.
+5. **Confirmation.** Can farmers and buyers complete the two confirmations unaided? Contact-only enquiries retain farmer confirmation.
 6. **Data protection.** Which specific obligations apply, and is registration with the regulator needed?
 7. **Supporting modules.** FarmerScore, CropGuard, payments, the ledger and the WhatsApp bot are kept. Which, if any, should farmers see in the first version?
-8. **Produce prices.** Market prices cover six grains and legumes. Is that useful to farmers selling vegetables?
+8. **Produce prices.** Market prices include beans where observations exist. Is that useful to farmers selling vegetables?
