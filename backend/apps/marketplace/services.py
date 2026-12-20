@@ -80,7 +80,7 @@ class ListingService:
         description: str = "",
         location_note: str = "",
         crop_type=None,
-        available_from=None,
+        available_from=None, meeting_lat=None, meeting_lng=None,
     ) -> ProduceListing:
         if farmer.is_deleted:
             raise MarketplaceError("This farmer profile is no longer active.")
@@ -113,7 +113,7 @@ class ListingService:
             district_text=farmer.district_name or "",
             district=district,
             location_note=(location_note or farmer.village or "").strip()[:160],
-            available_from=available_from or timezone.localdate(),
+            available_from=available_from or timezone.localdate(), meeting_lat=meeting_lat, meeting_lng=meeting_lng,
             expires_at=default_listing_expiry(),
             source=source,
             contact_consent_at=timezone.now(),
@@ -186,9 +186,12 @@ class ListingService:
     @classmethod
     @transaction.atomic
     def update_listing(cls, listing: ProduceListing, user, **changes) -> ProduceListing:
+        listing.refresh_from_db(from_queryset=ProduceListing.objects.select_for_update())
         cls._assert_owner(listing, user)
         if listing.status != ProduceListing.Status.ACTIVE:
             raise MarketplaceError("Only active listings can be edited.")
+        if listing.inquiries.filter(offer_price__isnull=False, status="OPEN").exists():
+            raise MarketplaceError("Decline open offers before editing this listing.")
         fields = []
         if "quantity" in changes:
             listing.quantity = _to_decimal(changes["quantity"], "Quantity")
@@ -201,7 +204,7 @@ class ListingService:
                 raise MarketplaceError("Unknown unit.")
             listing.unit = changes["unit"]
             fields.append("unit")
-        for name in ("description", "location_note", "available_from"):
+        for name in ("description", "location_note", "available_from", "meeting_lat", "meeting_lng"):
             if name in changes:
                 setattr(listing, name, changes[name])
                 fields.append(name)
@@ -212,6 +215,7 @@ class ListingService:
     @classmethod
     @transaction.atomic
     def mark_sold(cls, listing: ProduceListing, user) -> ProduceListing:
+        listing.refresh_from_db(from_queryset=ProduceListing.objects.select_for_update())
         cls._assert_owner(listing, user)
         if listing.status != ProduceListing.Status.ACTIVE:
             raise MarketplaceError("Only active listings can be marked as sold.")
@@ -224,6 +228,7 @@ class ListingService:
     @classmethod
     @transaction.atomic
     def withdraw(cls, listing: ProduceListing, user) -> ProduceListing:
+        listing.refresh_from_db(from_queryset=ProduceListing.objects.select_for_update())
         cls._assert_owner(listing, user)
         if listing.status != ProduceListing.Status.ACTIVE:
             raise MarketplaceError("Only active listings can be withdrawn.")
@@ -239,8 +244,11 @@ class ListingService:
         reason = (reason or "").strip()
         if not reason:
             raise MarketplaceError("A reason is required to remove a listing.")
+        listing.refresh_from_db(from_queryset=ProduceListing.objects.select_for_update())
         if listing.status == ProduceListing.Status.REMOVED:
             raise MarketplaceError("This listing has already been removed.")
+        if listing.status == "RESERVED":
+            raise MarketplaceError("Resolve the agreed collection before removing this listing.")
         listing.status = ProduceListing.Status.REMOVED
         listing.removed_at = timezone.now()
         listing.removed_by = moderator
@@ -269,6 +277,7 @@ class ListingService:
     @staticmethod
     @transaction.atomic
     def restore(listing: ProduceListing, moderator) -> ProduceListing:
+        listing.refresh_from_db(from_queryset=ProduceListing.objects.select_for_update())
         if listing.status != ProduceListing.Status.REMOVED:
             raise MarketplaceError("Only removed listings can be restored.")
         listing.status = ProduceListing.Status.ACTIVE
@@ -332,12 +341,13 @@ class ListingService:
 class InquiryService:
     @staticmethod
     @transaction.atomic
-    def create(*, listing: ProduceListing, buyer, message: str = "", quantity_wanted=None) -> ListingInquiry:
+    def create(*, listing: ProduceListing, buyer, message: str = "", quantity_wanted=None, offer_price=None, pickup_date=None, destination="") -> ListingInquiry:
         """Buyer contacts the farmer. The farmer gets the buyer's number by SMS, so it works on any phone."""
         if getattr(buyer, "role", None) != "buyer":
             raise MarketplacePermissionError("Only buyers can contact farmers about a listing.")
         if not BuyerProfile.objects.filter(user=buyer).exists():
             raise MarketplaceError("Complete your buyer profile before contacting farmers.")
+        listing.refresh_from_db(from_queryset=ProduceListing.objects.select_for_update())
         if not listing.is_open:
             raise MarketplaceError("This listing is no longer available.")
 
@@ -345,7 +355,22 @@ class InquiryService:
             listing=listing, buyer=buyer, status__in=ListingInquiry.ACTIVE_STATUSES
         ).first()
         if existing:
-            return existing
+            if offer_price is None:
+                return existing
+            if existing.offer_price is not None or existing.status != "OPEN":
+                raise MarketplaceError("Cancel your current enquiry or offer before replacing it.")
+            # Convert an unanswered call request into a priced offer without
+            # losing its history or allowing two live bids from one buyer.
+            existing.status = "CANCELLED"
+            existing.save(update_fields=["status", "updated_at"])
+        if offer_price is not None:
+            if not pickup_date or pickup_date < max(listing.available_from, timezone.localdate()):
+                raise MarketplaceError("Choose a pickup date on or after the produce is ready.")
+            if quantity_wanted is not None and quantity_wanted != listing.quantity:
+                raise MarketplaceError("Make an offer for the entire listed quantity.")
+            quantity_wanted = listing.quantity
+        elif pickup_date or destination:
+            raise MarketplaceError("Enter an offer price.")
 
         quantity = _to_decimal(quantity_wanted, "Quantity") if quantity_wanted not in (None, "") else None
         try:
@@ -354,7 +379,8 @@ class InquiryService:
                     listing=listing,
                     buyer=buyer,
                     message=(message or "").strip()[:300],
-                    quantity_wanted=quantity,
+                    quantity_wanted=quantity, offer_price=offer_price,
+                    pickup_date=pickup_date, destination=destination,
                 )
         except IntegrityError:
             return ListingInquiry.objects.get(
@@ -363,6 +389,8 @@ class InquiryService:
 
         buyer_name = getattr(getattr(buyer, "buyer_profile", None), "display_name", "") or buyer.full_name
         wanted = f" Wants {quantity} {listing.get_unit_display()}." if quantity else ""
+        if offer_price:
+            wanted += f" Offers K{offer_price} per {listing.get_unit_display()} on {pickup_date}."
         sent = _send_sms(
             listing.farmer.phone_number,
             f"Ulimi Connect: {buyer_name} ({buyer.phone_number}) is interested in your "
@@ -397,6 +425,10 @@ class InquiryService:
     @classmethod
     @transaction.atomic
     def respond(cls, inquiry: ListingInquiry, user) -> ListingInquiry:
+        listing = ProduceListing.objects.select_for_update().get(pk=inquiry.listing_id)
+        inquiry.refresh_from_db(from_queryset=ListingInquiry.objects.select_for_update())
+        if inquiry.offer_price is not None:
+            raise MarketplaceError("Use the accept action for an offer.")
         if not cls._is_farmer_side(inquiry, user):
             raise MarketplacePermissionError("Only the farmer can respond to this inquiry.")
         if inquiry.status != ListingInquiry.Status.OPEN:
@@ -406,13 +438,26 @@ class InquiryService:
         inquiry.save(update_fields=["status", "responded_at", "updated_at"])
         return inquiry
 
+    @staticmethod
+    def _release_collection(listing, inquiry):
+        if inquiry.accepted_at:
+            if (inquiry.received_at or (inquiry.destination and not inquiry.deliveries.filter(status="CANCELLED").exists())):
+                raise MarketplaceError("Cancel the delivery with operations before releasing this agreement.")
+            if listing.status == "RESERVED":
+                listing.status = "ACTIVE"
+                listing.expires_at = default_listing_expiry()
+                listing.save(update_fields=["status", "expires_at", "updated_at"])
+
     @classmethod
     @transaction.atomic
     def decline(cls, inquiry: ListingInquiry, user) -> ListingInquiry:
+        listing = ProduceListing.objects.select_for_update().get(pk=inquiry.listing_id)
+        inquiry.refresh_from_db(from_queryset=ListingInquiry.objects.select_for_update())
         if not cls._is_farmer_side(inquiry, user):
             raise MarketplacePermissionError("Only the farmer can decline this inquiry.")
         if inquiry.status not in ListingInquiry.ACTIVE_STATUSES:
             raise MarketplaceError("This inquiry is already closed.")
+        cls._release_collection(listing, inquiry)
         inquiry.status = ListingInquiry.Status.DECLINED
         inquiry.save(update_fields=["status", "updated_at"])
         return inquiry
@@ -420,10 +465,13 @@ class InquiryService:
     @classmethod
     @transaction.atomic
     def cancel(cls, inquiry: ListingInquiry, user) -> ListingInquiry:
+        listing = ProduceListing.objects.select_for_update().get(pk=inquiry.listing_id)
+        inquiry.refresh_from_db(from_queryset=ListingInquiry.objects.select_for_update())
         if inquiry.buyer_id != getattr(user, "id", None):
             raise MarketplacePermissionError("Only the buyer can cancel this inquiry.")
         if inquiry.status not in ListingInquiry.ACTIVE_STATUSES:
             raise MarketplaceError("This inquiry is already closed.")
+        cls._release_collection(listing, inquiry)
         inquiry.status = ListingInquiry.Status.CANCELLED
         inquiry.save(update_fields=["status", "updated_at"])
         return inquiry
@@ -432,6 +480,16 @@ class InquiryService:
     @transaction.atomic
     def complete(cls, inquiry: ListingInquiry, user, *, mark_listing_sold: bool = False) -> ListingInquiry:
         """The farmer confirms that a deal with this buyer happened. This unlocks ratings."""
+        listing = ProduceListing.objects.select_for_update().get(pk=inquiry.listing_id)
+        inquiry.refresh_from_db(from_queryset=ListingInquiry.objects.select_for_update())
+        if inquiry.offer_price is not None:
+            if not inquiry.received_at or listing.status != "RESERVED":
+                raise MarketplaceError("Wait for buyer confirmation of receipt.")
+            listing.status = "SOLD"
+            listing.sold_at = timezone.now()
+            listing.save(update_fields=["status", "sold_at", "updated_at"])
+        elif listing.status == "RESERVED":
+            raise MarketplaceError("A collection is already agreed.")
         if not cls._is_farmer_side(inquiry, user):
             raise MarketplacePermissionError("Only the farmer can confirm a completed deal.")
         if inquiry.status not in ListingInquiry.ACTIVE_STATUSES:
@@ -439,7 +497,7 @@ class InquiryService:
         inquiry.status = ListingInquiry.Status.COMPLETED
         inquiry.completed_at = timezone.now()
         inquiry.save(update_fields=["status", "completed_at", "updated_at"])
-        if mark_listing_sold and inquiry.listing.status == ProduceListing.Status.ACTIVE:
+        if mark_listing_sold and listing.status == ProduceListing.Status.ACTIVE:
             ListingService.mark_sold(inquiry.listing, user)
         _send_sms(
             inquiry.buyer.phone_number,
