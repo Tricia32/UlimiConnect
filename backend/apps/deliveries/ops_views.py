@@ -199,7 +199,7 @@ class FarmerRecordViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, view
         """Responded or completed marketplace inquiries that a delivery can fulfil."""
         farmer = self.get_object()
         deals = ListingInquiry.objects.select_related("listing", "buyer").filter(
-            listing__farmer=farmer,
+            listing__farmer=farmer, offer_price__isnull=True,
             status__in=[ListingInquiry.Status.RESPONDED, ListingInquiry.Status.COMPLETED],
         ).order_by("-created_at")[:50]
         return Response(MarketplaceDealSerializer(deals, many=True).data)
