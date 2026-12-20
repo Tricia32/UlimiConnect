@@ -461,3 +461,135 @@ msgstr "Tebuleni PIN yenu iipya:"
 
 msgid "Welcome, %(name)s"
 msgstr "Mwaiseni, %(name)s"
+
+msgid "1 Sell produce\n2 My listings\n3 Market prices\n4 Check payment status\n5 Change PIN\n6 Help\n7 Offers\n8 Pickup or call"
+msgstr "1 Shitishe\n2 Ifyo nshitisha\n3 Imitengo\n4 Indalama\n5 Cinja PIN\n6 Ubwafwilisho\n7 Abakushita\n8 Ukusenda nangu ukwita"
+
+msgid "Sell produce\nChoose or type the name:\n"
+msgstr "Saleni nangu lembeni ishina:\n"
+
+msgid "Maize"
+msgstr "Amataba"
+
+msgid "Beans"
+msgstr "Cilemba"
+
+msgid "Tomatoes"
+msgstr "Amatimatimati"
+
+msgid "Onions"
+msgstr "Anyezi"
+
+msgid "Groundnuts"
+msgstr "Imbalala"
+
+msgid "How much %(produce)s?\nEnter a number:"
+msgstr "%(produce)s inga?\nLembeni inamba:"
+
+msgid "Unit:\n"
+msgstr "Icipimo:\n"
+
+msgid "Price in ZMW per %(unit)s:"
+msgstr "Umutengo mu Kwacha pa %(unit)s:"
+
+msgid "%(produce)s %(quantity)s %(unit)s at K%(price)s each.\nBuyers will get your phone number.\n1 Post\n2 Cancel\n3 Set harvest date"
+msgstr "%(produce)s %(quantity)s %(unit)s K%(price)s cila cimo.\nAbakushita bakapokelela inamba yenu.\n1 Tumeni\n2 Lekeni\n3 Ubushiku bwa kusepa"
+
+msgid "Harvest date (DDMMYYYY)"
+msgstr "Ubushiku bwa kusepa (DDMMYYYY)"
+
+msgid "Invalid harvest date."
+msgstr "Ubushiku bwalubana."
+
+msgid "1 Post\n2 Cancel"
+msgstr "1 Tumeni\n2 Lekeni"
+
+msgid "Listing %(ref)s posted.\nBuyers will call or SMS you."
+msgstr "%(ref)s yatumwa.\nAbakushita bakalaita nangu ukutuma SMS."
+
+msgid "Listing cancelled."
+msgstr "Mwacileka."
+
+msgid "My listings"
+msgstr "Ifyo nshitisha"
+
+msgid "You have no open listings.\n\n0 Back"
+msgstr "Tamwakwata ifya kushitisha.\n0 Bweleni"
+
+msgid "%(line)s\nRef %(ref)s\nBuyers interested: %(count)s\n1 Mark as sold\n2 Remove listing\n0 Back"
+msgstr "%(line)s\n%(ref)s\nAbakushita: %(count)s\n1 Nashitisha\n2 Fumyeni\n0 Bweleni"
+
+msgid "Listing %(ref)s marked as sold."
+msgstr "%(ref)s yashitishiwa."
+
+msgid "Listing %(ref)s removed."
+msgstr "%(ref)s yafumishiwa."
+
+msgid "0 Back"
+msgstr "0 Bweleni"
+
+msgid "9 Next"
+msgstr "9 Konkeni"
+
+msgid "Market prices (ZMW)"
+msgstr "Imitengo (K)"
+
+msgid "Farm gate"
+msgstr "Pa bala"
+
+msgid "Town market"
+msgstr "Pa maketi"
+
+msgid "No market prices available yet.\n\n0 Back"
+msgstr "Imitengo tailabako.\n0 Bweleni"
+
+msgid "Contact your extension officer."
+msgstr "Landeni naba ofisa ba bulimi."
+
+msgid "No offers.\n0 Back"
+msgstr "Takuli abakushita.\n0 Bweleni"
+
+msgid "Offer changed. Please try again."
+msgstr "Fyacinja. Esheni nakabili."
+
+msgid "Sale complete."
+msgstr "Ukushitisha kwapwa."
+
+msgid "Collection agreed."
+msgstr "Mwasuminishanya ukusenda."
+
+msgid "Buyer collects"
+msgstr "Umukushita alasenda"
+
+msgid "You keep"
+msgstr "Mushala na"
+
+msgid "1 Confirm sale"
+msgstr "1 Nashitisha"
+
+msgid "1 Accept"
+msgstr "1 Sumineni"
+
+msgid "Waiting for driver"
+msgstr "Tulelolela umwensha"
+
+msgid "1 Request a call from officer"
+msgstr "1 Ofisa banjite pa foni"
+
+msgid "Share phone with officer?\n1 Yes\n0 Back"
+msgstr "Tutume inamba kuli ofisa?\n1 Ee\n0 Bweleni"
+
+msgid "Call requested."
+msgstr "Twabatuma ubutumwa."
+
+msgid "Enter destination:"
+msgstr "Lembeni uko fyaya:"
+
+msgid "Request pickup?"
+msgstr "Balese mukusenda?"
+
+msgid "1 Yes\n0 Back"
+msgstr "1 Ee\n0 Bweleni"
+
+msgid "Pickup requested."
+msgstr "Mwalomba ukusenda."
