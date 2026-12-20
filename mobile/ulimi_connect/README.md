@@ -15,7 +15,7 @@ Flutter app for smallholder farmers using Ulimi Connect. It talks to the Django 
 - Notifications
 - English, Bemba, Nyanja and Tonga
 
-Produce listings and buyer contact exist in the backend API and do not have screens in this app yet.
+Farmers manage lots and compare net offers. Buyers register and search in Buyer mode. Drivers can quote from Assigned deliveries. See [the pilot walkthrough](../../PILOT.md).
 
 ## Run
 
