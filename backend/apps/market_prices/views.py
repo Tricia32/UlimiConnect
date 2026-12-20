@@ -24,7 +24,7 @@ class IsFarmerOrPlatformStaff(BasePermission):
 class MarketPriceViewSet(viewsets.ReadOnlyModelViewSet):
     serializer_class = MarketPriceSerializer
     permission_classes = [IsAuthenticated]
-    filterset_fields = ["commodity", "source", "province", "season", "unit", "is_active"]
+    filterset_fields = ["commodity", "source", "province", "district", "market_name", "season", "unit", "is_active"]
 
     def get_permissions(self):
         if self.action == "comparison":
@@ -38,7 +38,8 @@ class MarketPriceViewSet(viewsets.ReadOnlyModelViewSet):
         latest_price_ids = (
             MarketPrice.objects.filter(
                 commodity=OuterRef("commodity"),
-                source=OuterRef("source"),
+                source=OuterRef("source"), unit=OuterRef("unit"), district=OuterRef("district"),
+                province=OuterRef("province"), market_name=OuterRef("market_name"),
                 is_active=True,
             )
             .order_by("-recorded_at")
