@@ -11,6 +11,7 @@ class MarketPrice(models.Model):
     """Canonical market price snapshot used by PricePulse."""
 
     class Commodity(models.TextChoices):
+        BEANS = "BEANS", "Beans"
         MAIZE = "MAIZE", "Maize"
         GROUNDNUTS = "GROUNDNUTS", "Groundnuts"
         CASSAVA = "CASSAVA", "Cassava"
@@ -19,12 +20,15 @@ class MarketPrice(models.Model):
         WHEAT = "WHEAT", "Wheat"
 
     class Source(models.TextChoices):
+        FARM = "FARM", "Farm gate"
+        MARKET = "MARKET", "Town market"
         REFERENCE = "REFERENCE", "Reference price"
         ZNFU_MARKET = "ZNFU_MARKET", "ZNFU Market"
         COMESA_REGIONAL = "COMESA_REGIONAL", "COMESA Regional"
         PLATFORM_HISTORICAL = "PLATFORM_HISTORICAL", "Ulimi Connect historical"
 
     class Unit(models.TextChoices):
+        MEDA = "MEDA", "meda (5 L)"
         PER_KG = "PER_KG", "Per KG"
         PER_MT = "PER_MT", "Per MT"
         BAG_50KG = "50KG_BAG", "50KG Bag"
@@ -34,6 +38,9 @@ class MarketPrice(models.Model):
     source = models.CharField(max_length=32, choices=Source.choices)
     price_zmw = models.DecimalField(max_digits=10, decimal_places=2)
     unit = models.CharField(max_length=16, choices=Unit.choices, default=Unit.BAG_50KG)
+    district = models.CharField(max_length=80, blank=True)
+    market_name = models.CharField(max_length=100, blank=True)
+    observed_on = models.DateField(null=True, blank=True)
     province = models.CharField(max_length=50, blank=True)
     season = models.CharField(max_length=20)
     recorded_at = models.DateTimeField(auto_now_add=True)
@@ -51,9 +58,9 @@ class MarketPrice(models.Model):
         return f"{self.get_commodity_display()} — {self.price_zmw} ZMW ({self.get_source_display()})"
 
     @property
-    def price_per_kg(self) -> Decimal:
-        """Backward-compatible alias used by older UI payload builders."""
-        return self.price_zmw
+    def price_per_kg(self) -> Decimal | None:
+        from .local import WEIGHT_TO_BAG, comparable_value
+        return comparable_value(self) / 50 if self.unit in WEIGHT_TO_BAG else None
 
     @property
     def date(self):
