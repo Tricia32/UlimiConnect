@@ -168,6 +168,8 @@ def _link_inquiry(data: dict, farmer: Farmer):
     inquiry: ListingInquiry | None = data.get("inquiry")
     if inquiry is None:
         return
+    if inquiry.offer_price is not None:
+        raise OperationsError("Transport for this offer is booked when the farmer accepts it.")
     if inquiry.listing.farmer_id != farmer.id:
         raise OperationsError("The marketplace deal belongs to a different farmer.")
     if inquiry.status not in (ListingInquiry.Status.RESPONDED, ListingInquiry.Status.COMPLETED):
@@ -239,6 +241,11 @@ def update_delivery(delivery: Delivery, *, user, data: dict) -> Delivery:
         raise WorkflowStateError("Details can only be changed before the produce is collected.")
     if operations_access(user) != ACCESS_ADMIN and delivery.created_by_id != user.id:
         raise OperationsPermissionError("Only administrators or the officer who created this request can edit it.")
+    if delivery.inquiry_id and delivery.inquiry.offer_price is not None and any(
+        value != getattr(delivery, key) for key, value in data.items()
+        if key in {"transport_cost_zmw", "cost_payer", "preferred_date", "quantity", "unit", "produce", "destination", "pickup"}
+    ):
+        raise OperationsError("The agreed offer fixes the load, route, date and fee.")
     merged = {f: data.get(f, getattr(delivery, f)) for f in ("preferred_date", "requested_delivery_date", "cold_chain_required", "min_temperature", "max_temperature")}
     _validate_dates(merged["preferred_date"], merged["requested_delivery_date"])
     _validate_temperatures(merged["cold_chain_required"], merged["min_temperature"], merged["max_temperature"])
