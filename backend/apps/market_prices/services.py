@@ -16,6 +16,7 @@ from django.utils import timezone
 
 from apps.farmers.models import Farmer
 
+from .local import comparable_value, WEIGHT_TO_BAG
 from .models import MarketPrice, PriceAlert
 
 logger = logging.getLogger(__name__)
@@ -29,6 +30,7 @@ PERCENT_DECIMAL_PLACES = Decimal("0.01")
 def _normalize_commodity(value: str) -> str | None:
     normalized = re.sub(r"[^A-Z0-9]+", "_", (value or "").upper()).strip("_")
     aliases = {
+        "BEANS": MarketPrice.Commodity.BEANS,
         "MAIZE": MarketPrice.Commodity.MAIZE,
         "GROUNDNUT": MarketPrice.Commodity.GROUNDNUTS,
         "GROUNDNUTS": MarketPrice.Commodity.GROUNDNUTS,
@@ -84,7 +86,7 @@ def sync_historical_reference_price(
     if normalized is None:
         return None
 
-    historical_window = MarketPrice.objects.filter(
+    historical_window = MarketPrice.objects.filter(unit=unit,
         commodity=normalized,
         source=MarketPrice.Source.ZNFU_MARKET,
     )
@@ -100,7 +102,7 @@ def sync_historical_reference_price(
 
     MarketPrice.objects.filter(
         commodity=normalized,
-        source=MarketPrice.Source.PLATFORM_HISTORICAL,
+        source=MarketPrice.Source.PLATFORM_HISTORICAL, unit=unit,
         province="",
         is_active=True,
     ).update(is_active=False)
@@ -185,7 +187,7 @@ class PriceAlertService:
         return (
             MarketPrice.objects.filter(
                 commodity=normalized,
-                source=source,
+                source=source, unit__in=WEIGHT_TO_BAG,
                 is_active=True,
             )
             .order_by("-recorded_at")
@@ -214,14 +216,14 @@ class PriceAlertService:
         historical_prices = list(
             MarketPrice.objects.filter(
                 commodity=normalized,
-                source=MarketPrice.Source.PLATFORM_HISTORICAL,
+                source=MarketPrice.Source.PLATFORM_HISTORICAL, unit__in=WEIGHT_TO_BAG,
             ).order_by("-recorded_at")[:3]
         )
 
         if not historical_prices:
             return Decimal("0.00")
 
-        total = sum((Decimal(record.price_zmw) for record in historical_prices), Decimal("0.00"))
+        total = sum((comparable_value(record) for record in historical_prices), Decimal("0.00"))
         return (total / Decimal(len(historical_prices))).quantize(PRICE_DECIMAL_PLACES, rounding=ROUND_HALF_UP)
 
     @classmethod
@@ -237,7 +239,7 @@ class PriceAlertService:
             logger.info("PricePulse alert check skipped for %s due to missing ZNFU or reference prices", normalized)
             return 0
 
-        deviation_pct = _deviation_pct(Decimal(znfu_price.price_zmw), Decimal(reference_price.price_zmw))
+        deviation_pct = _deviation_pct(comparable_value(znfu_price), comparable_value(reference_price))
         if not (deviation_pct > cls.ABOVE_THRESHOLD or deviation_pct < cls.BELOW_THRESHOLD):
             return 0
 
@@ -283,8 +285,8 @@ class PriceAlertService:
                     send_policy_risk_alert.delay(
                         normalized,
                         str(deviation_pct),
-                        str(znfu_price.price_zmw),
-                        str(reference_price.price_zmw),
+                        str(comparable_value(znfu_price)),
+                        str(comparable_value(reference_price)),
                     )
                 except Exception:
                     logger.warning("PricePulse policy risk queue failed for %s", normalized)
@@ -313,9 +315,9 @@ class PriceAlertService:
         comesa_price = cls._latest_price(normalized, MarketPrice.Source.COMESA_REGIONAL)
         historical_average = cls._historical_average(normalized)
 
-        reference_value = Decimal(reference_price.price_zmw) if reference_price else Decimal("0.00")
-        znfu_value = Decimal(znfu_price.price_zmw) if znfu_price else Decimal("0.00")
-        comesa_value = Decimal(comesa_price.price_zmw) if comesa_price else Decimal("0.00")
+        reference_value = comparable_value(reference_price) if reference_price else Decimal("0.00")
+        znfu_value = comparable_value(znfu_price) if znfu_price else Decimal("0.00")
+        comesa_value = comparable_value(comesa_price) if comesa_price else Decimal("0.00")
         comparison_date = max(
             [
                 record.recorded_at.date()
@@ -326,7 +328,9 @@ class PriceAlertService:
         )
 
         pct_difference = _deviation_pct(znfu_value, reference_value)
-        if reference_value > Decimal("0.00") and znfu_value <= (reference_value * Decimal("1.05")):
+        if not znfu_price or not reference_price:
+            recommendation = "NEUTRAL"
+        elif reference_value > Decimal("0.00") and znfu_value <= (reference_value * Decimal("1.05")):
             recommendation = "SELL_NOW"
         elif reference_value > Decimal("0.00") and znfu_value > (reference_value * Decimal("1.15")):
             recommendation = "HOLD"
