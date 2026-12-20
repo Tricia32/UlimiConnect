@@ -401,6 +401,7 @@ class FarmerAppController extends ChangeNotifier {
   String? get profileError => _profileError;
 
   Future<void> loadProfile() async {
+    if (['buyer', 'driver'].contains(_user?['role'])) return;
     if (_farmerId == null) {
       debugPrint('[UlimiConnect] loadProfile: No farmer ID — skipping API call');
       _profileError = 'Not signed in';
