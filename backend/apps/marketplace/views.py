@@ -21,9 +21,10 @@ from apps.authentication.permissions import (
 from apps.authentication.services import OTPService
 from apps.farmers.models import CropType, District, Farmer
 
+from . import offers
 from .models import BuyerProfile, ListingInquiry, ListingReport, ProduceListing, Rating
 from .serializers import (
-    BuyerProfileSerializer,
+    AcceptanceSerializer, QuoteSerializer, BuyerProfileSerializer,
     BuyerSignupSerializer,
     InquiryCreateSerializer,
     InquirySerializer,
@@ -152,7 +153,7 @@ class ListingViewSet(
                 description=data.get("description", ""),
                 location_note=data.get("location_note", ""),
                 crop_type=crop_type,
-                available_from=data.get("available_from"),
+                available_from=data.get("available_from"), meeting_lat=data.get("meeting_lat"), meeting_lng=data.get("meeting_lng"),
             )
         except MarketplaceError as exc:
             _raise_api_error(exc)
@@ -254,8 +255,7 @@ class ListingViewSet(
             inquiry = InquiryService.create(
                 listing=listing,
                 buyer=request.user,
-                message=serializer.validated_data.get("message", ""),
-                quantity_wanted=serializer.validated_data.get("quantity_wanted"),
+                **serializer.validated_data,
             )
         except MarketplaceError as exc:
             _raise_api_error(exc)
@@ -292,6 +292,16 @@ class InquiryViewSet(
         except MarketplaceError as exc:
             _raise_api_error(exc)
         return api_utils.data_response(InquirySerializer(inquiry, context={"request": request}).data)
+
+    @action(detail=True, methods=["post"])
+    def accept(self, request, pk=None):
+        serializer = AcceptanceSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        return self._transition(request, lambda item: offers.accept(item, request.user, serializer.validated_data.get("quote")))
+
+    @action(detail=True, methods=["post"])
+    def receive(self, request, pk=None):
+        return self._transition(request, lambda item: offers.receive(item, request.user))
 
     @extend_schema(request=None, responses={200: InquirySerializer})
     @action(detail=True, methods=["post"])
@@ -471,3 +481,32 @@ class BuyerProfileView(APIView):
         serializer.is_valid(raise_exception=True)
         serializer.save()
         return api_utils.data_response(serializer.data)
+
+
+class LoadView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        try:
+            loads = offers.loads(request.user)
+        except MarketplaceError as exc:
+            _raise_api_error(exc)
+        rows = []
+        for item in loads.prefetch_related("quotes"):
+            listing = item.listing
+            own = next((q for q in item.quotes.all() if q.driver_id == request.user.pk), None)
+            rows.append({"meeting_lat":listing.meeting_lat, "meeting_lng":listing.meeting_lng, "id": item.pk, "produce": listing.produce_name, "quantity": listing.quantity,
+                         "unit": listing.get_unit_display(), "pickup": listing.location_note,
+                         "district": listing.district_text, "destination": item.destination,
+                         "pickup_date": item.pickup_date, "fee": str(own.fee) if own else None})
+        return api_utils.data_response(rows)
+
+    def post(self, request):
+        serializer = QuoteSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        try:
+            quote = offers.quote_load(request.user, data["inquiry"], data["fee"])
+        except MarketplaceError as exc:
+            _raise_api_error(exc)
+        return api_utils.data_response({"id": quote.pk, "fee": str(quote.fee)}, status.HTTP_201_CREATED)
