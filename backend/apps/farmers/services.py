@@ -100,6 +100,9 @@ class FarmerService:
 
     @staticmethod
     def _market_price_value(record) -> Decimal:
+        from apps.market_prices.local import comparable_value
+        if hasattr(record, "unit"):
+            return comparable_value(record)
         value = getattr(record, "price_zmw", None)
         if value is None:
             value = getattr(record, "price_per_kg", 0)
@@ -1303,6 +1306,19 @@ class FarmerService:
 
     @staticmethod
     def _market_card_payload(commodity: str, prices: list) -> dict:
+        from apps.market_prices.local import series_key, observation_date
+        last = prices[-1] if prices else None
+        metadata = {}
+        if last:
+            key = series_key(last)
+            prices = [row for row in prices if series_key(row) == key]
+            day = observation_date(last)
+            metadata = {
+                "region": ", ".join(filter(None, (last.market_name, last.district, last.province))),
+                "source": last.get_source_display(), "unit": "ZMW / " + key[-1],
+                "observed_on": day.isoformat() if day else None,
+                "stale": bool(day and (timezone.localdate() - day).days > 7),
+            }
         latest_price = (
             FarmerService._market_price_value(prices[-1]) if prices else Decimal("0")
         )
@@ -1324,6 +1340,7 @@ class FarmerService:
         )
 
         return {
+            **metadata,
             "name": commodity.title(),
             "icon": "🌽" if commodity.lower() == "maize" else "🌾",
             "commodity": commodity.title(),
@@ -1345,52 +1362,18 @@ class FarmerService:
 
     @staticmethod
     def _build_market_snapshot(farmer: Farmer) -> dict:
-        market_price_model = getattr(
-            import_module("apps.market_prices.models"), "MarketPrice"
-        )
-
-        commodity = (farmer.primary_crop or "Maize").strip() or "Maize"
-        normalized_commodity = FarmerService._normalize_commodity(commodity)
-        queryset = market_price_model.objects.filter(commodity=normalized_commodity)
-        if not queryset.exists():
-            queryset = market_price_model.objects.filter(commodity__iexact=commodity)
-        if farmer.province:
-            province_queryset = queryset.filter(province__iexact=farmer.province)
-            if province_queryset.exists():
-                queryset = province_queryset
-
-        prices = list(queryset.order_by("-recorded_at")[:9])
-        prices.reverse()
-
-        if not prices:
-            return {
-                "crop": commodity.title(),
-                "referencePrice": "ZMW 0.00 / kg",
-                "openMarket": "ZMW 0.00 / kg",
-                "varianceLabel": "0.0%",
-                "history": [0],
-            }
-
-        history = [float(FarmerService._market_price_value(item)) for item in prices]
-        latest_price = FarmerService._market_price_value(prices[-1])
-        previous_price = (
-            FarmerService._market_price_value(prices[-2])
-            if len(prices) > 1
-            else latest_price
-        )
-        variance = (
-            Decimal("0")
-            if previous_price == 0
-            else ((latest_price - previous_price) / previous_price) * 100
-        )
-        reference_price = FarmerService._reference_price(prices, latest_price)
-
+        from apps.market_prices.local import local_series
+        crop = (farmer.primary_crop or "Maize").strip()
+        code = FarmerService._normalize_commodity(crop)
+        prices = next((group for group in local_series(farmer) if group[-1].commodity == code), [])
+        card = FarmerService._market_card_payload(crop, prices)
+        suffix = " / " + card.get("unit", "ZMW / 50 kg").split(" / ")[-1]
         return {
-            "crop": commodity.title(),
-            "referencePrice": FarmerService._format_amount(reference_price) + " / kg",
-            "openMarket": FarmerService._format_amount(latest_price) + " / kg",
-            "varianceLabel": f"{variance:+.1f}%",
-            "history": history,
+            "crop": crop.title(),
+            "referencePrice": card["referencePrice"] + suffix,
+            "openMarket": card["openMarket"] + suffix,
+            "varianceLabel": card["variance"],
+            "history": card["history"],
         }
 
     @staticmethod
@@ -1910,38 +1893,11 @@ class FarmerService:
         from apps.market_prices.zamace import spot_cards
 
         farmer = FarmerService._latest_farmer_profile(user)
-        market_price_model = getattr(
-            import_module("apps.market_prices.models"), "MarketPrice"
-        )
-
-        queryset = market_price_model.objects.all()
-        if farmer.province:
-            province_queryset = queryset.filter(province__iexact=farmer.province)
-            if province_queryset.exists():
-                queryset = province_queryset
-
-        commodity_names = list(queryset.values_list("commodity", flat=True).distinct())
-        if farmer.primary_crop and farmer.primary_crop not in commodity_names:
-            commodity_names.insert(0, farmer.primary_crop)
-        if not commodity_names:
-            commodity_names = [farmer.primary_crop or "Maize"]
-
-        crop_cards = []
-        for commodity in commodity_names[:6]:
-            normalized_commodity = FarmerService._normalize_commodity(commodity)
-            prices = list(
-                queryset.filter(commodity=normalized_commodity).order_by(
-                    "-recorded_at"
-                )[:7]
-            )
-            if not prices:
-                prices = list(
-                    queryset.filter(commodity__iexact=commodity).order_by(
-                        "-recorded_at"
-                    )[:7]
-                )
-            prices.reverse()
-            crop_cards.append(FarmerService._market_card_payload(commodity, prices))
+        from apps.market_prices.local import local_series
+        crop_cards = [
+            FarmerService._market_card_payload(group[-1].get_commodity_display(), group)
+            for group in local_series(farmer)
+        ]
 
         featured = next(
             (item for item in crop_cards if item["premiumRatio"] >= 0.15), None
@@ -1970,7 +1926,7 @@ class FarmerService:
                 "volatilityTrend": "Review sales timing"
                 if alert_count > 1
                 else "Stable",
-                "regionalAverage": FarmerService._format_amount(average_open_market),
+                "regionalAverage": FarmerService._format_amount(average_open_market) if len(crop_cards) == 1 else "—",
             },
             "featuredPriceAlert": featured,
             "crops": crop_cards,
