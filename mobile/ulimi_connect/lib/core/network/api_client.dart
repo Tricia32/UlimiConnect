@@ -39,6 +39,7 @@ class ApiClient {
   String? get accessToken => _accessToken;
 
   void setAccessToken(String? token) {
+    if (_accessToken != token) _readCache.clear();
     _accessToken = token;
   }
 
@@ -50,7 +51,7 @@ class ApiClient {
   Future<ApiResponse> get(String path, {Map<String, String>? queryParams}) async {
     final uri = _uri(path, queryParams);
     final cacheKey = uri.toString();
-    final cacheable = !path.contains('/deliveries/');
+    final cacheable = !path.contains('/deliveries/') && !path.contains('/marketplace/') && !path.contains('/market-prices/');
     int retries = 0;
     while (true) {
       try {
