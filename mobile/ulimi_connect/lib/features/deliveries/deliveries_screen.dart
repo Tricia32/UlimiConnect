@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:latlong2/latlong.dart';
 import '../../core/theme.dart';
+import '../marketplace/market_screen.dart';
 import 'delivery_map.dart';
 import 'trip_route.dart';
 import 'package:flutter/material.dart';
@@ -80,7 +81,7 @@ class _DeliveriesScreenState extends State<DeliveriesScreen> {
     final saved = await Navigator.push<Map<String, dynamic>>(
         context,
         MaterialPageRoute(
-            builder: (_) => _RequestScreen(previous: items.firstOrNull)));
+            builder: (_) => TransportRequestScreen(previous: items.firstOrNull)));
     if (saved != null && mounted) {
       setState(() {
         preview = false;
@@ -132,6 +133,15 @@ class _DeliveriesScreenState extends State<DeliveriesScreen> {
                 padding:
                     EdgeInsets.fromLTRB(16, 12, 16, widget.driver ? 48 : 140),
                 children: [
+                  if (widget.driver)
+                    FilledButton.icon(
+                      onPressed: () async {
+                        await Navigator.push<void>(context, MaterialPageRoute(builder: (_) => const MarketScreen(board: Board.driver)));
+                        if (mounted) await load();
+                      },
+                      icon: const Icon(Icons.local_shipping_outlined),
+                      label: const Text('Find loads and quote'),
+                    ),
                   if (!widget.driver) ...[
                     FilledButton.icon(
                         onPressed: request,
@@ -254,14 +264,14 @@ class _DeliveriesScreenState extends State<DeliveriesScreen> {
   }
 }
 
-class _RequestScreen extends StatefulWidget {
-  const _RequestScreen({this.previous});
+class TransportRequestScreen extends StatefulWidget {
+  const TransportRequestScreen({this.previous});
   final Map<String, dynamic>? previous;
   @override
-  State<_RequestScreen> createState() => _RequestScreenState();
+  State<TransportRequestScreen> createState() => _TransportRequestScreenState();
 }
 
-class _RequestScreenState extends State<_RequestScreen> {
+class _TransportRequestScreenState extends State<TransportRequestScreen> {
   final form = GlobalKey<FormState>();
   final produce = TextEditingController(),
       quantity = TextEditingController(),
@@ -681,6 +691,8 @@ class _DetailScreenState extends State<_DetailScreen> {
                       Text('Buyer phone: ${d['buyer_phone']}'),
                     if (d['preferred_date'] != null)
                       Text('Preferred pickup: ${d['preferred_date']}'),
+                    if (d['transport_cost_zmw'] != null)
+                      Text("Transport K${d['transport_cost_zmw']}   •   Paid by ${d['cost_payer'].toString().toLowerCase()}"),
                     if ((d['driver_name'] ?? '').toString().isNotEmpty)
                       Text('Driver: ${d['driver_name']}'),
                     if (d['cold_chain_required'] == true) ...[
