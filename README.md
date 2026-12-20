@@ -1,6 +1,6 @@
 # Ulimi Connect
 
-Ulimi Connect lets smallholder farmers in Zambia list their produce and sell directly to buyers: households, schools, small businesses and restaurants. Farmers without a smartphone or internet take part through USSD and SMS.
+Ulimi Connect helps smallholder farmers in Zambia compare what they keep after transport and arrange collection before harvest. Buyers include traders, cooperatives, households, schools, small businesses and restaurants. Farmers can use the Android app or the basic-phone menu. Live SMS and USSD require a configured provider.
 
 The product requirements are in [PRD.md](PRD.md). The original feasibility study is `Ulimi Connect Feasibility Study.pdf`.
 
@@ -11,7 +11,7 @@ For step-by-step startup, Android app access and demo sign-in, see [Setup and si
 | Path | What it is |
 |---|---|
 | [backend/](backend/) | Django REST API, USSD and SMS, background tasks |
-| [mobile/ulimi_connect/](mobile/ulimi_connect/) | Flutter app for farmers |
+| [mobile/ulimi_connect/](mobile/ulimi_connect/) | Flutter app for farmers, buyers and drivers |
 | [branding/](branding/) | Master SVG/PNG logos, app tiles, and brand guidelines |
 | [docker-compose.yml](docker-compose.yml) | Local PostGIS, Redis and API |
 
@@ -19,14 +19,14 @@ The code was derived from the AgroChain platform. Its Food Reserve Agency (FRA) 
 
 ## How the marketplace works
 
-1. A verified farmer posts a listing from the app, from USSD, or through an extension officer.
-2. A buyer searches listings by produce, district, province, unit or price.
-3. The buyer contacts the farmer. The farmer receives the buyer's name and phone number by SMS, and the buyer sees the farmer's number. Until then, a listing shows only the farmer's first name and last initial.
-4. Farmer and buyer agree price and delivery between themselves. Payment and delivery stay outside the platform.
-5. When the farmer confirms the deal, both sides can rate each other.
-6. Any user can report a listing. A moderator can remove it, and the farmer is told why by SMS.
+1. A verified farmer lists one lot, its asking price per unit, collection landmark and ready date. The app also allows an optional public meeting pin. The platform never copies farm GPS into this pin.
+2. Buyers can search by crop or code, place, unit and price. Contact shares phone numbers by consent. Buyers can make a whole-lot offer with a pickup date and choose collection or delivery.
+3. For delivery, registered drivers see the load, route and date. Each driver can quote one fee. The farmer compares the total after each fee. Buyer collection costs the farmer zero in this comparison.
+4. Accepting a choice reserves the lot and closes competing enquiries. A selected driver quote creates an assigned delivery. Buyer collection requires no driver booking.
+5. On a delivery, the driver records collection, transit and delivery. The buyer confirms receipt and the farmer confirms the sale. Both can rate the transaction. Payment remains between the parties.
+6. Before receipt, either party can release a buyer pickup. A booked driver trip must first be cancelled through operations. For a new negotiation, place a fresh offer. Use the standalone transport form only for a separate trip.
 
-Listings close after 30 days if the farmer does not close them first.
+See [the pilot walkthrough](PILOT.md) for the test scenario, data entry and outcome measures.
 
 ## Backend
 
@@ -98,7 +98,7 @@ All are under `/api/v1/`.
 | Farmers | `farmers/`, `farmers/me/dashboard/`, `farmers/me/profile/`, `farmers/me/payments/`, `farmers/me/market-prices/`, `nominees/` |
 | Other | `market/`, `payments/`, `cropguard/`, `analytics/`, `blockchain/`, `notifications/` |
 
-USSD is served at `/ussd/callback/` for Africa's Talking. The farmer menu is: sell produce, my listings, market prices, payment status, change PIN, help.
+USSD is served at `/ussd/callback/` for Africa's Talking. The farmer menu includes selling, listings, market prices, payment status, PIN management, help, offers and pickup or callback requests.
 
 ### Tests
 
@@ -117,11 +117,11 @@ To test against PostGIS, which needs the GDAL and GEOS libraries, run `USE_POSTG
 
 ## Mobile app
 
-See [mobile/ulimi_connect/README.md](mobile/ulimi_connect/README.md). The app covers sign-up, the farmer profile and ID card, market prices, payments, CropGuard, FarmerScore, nominees and notifications. Listing and buyer screens are not built yet; the API for them is ready.
+See [mobile/ulimi_connect/README.md](mobile/ulimi_connect/README.md). The app covers sign-up, the farmer profile and ID card, market prices, payments, CropGuard, FarmerScore, nominees and notifications. Choose Buyer on the sign-in screen for buyer registration and trading. Drivers use Find loads and quote in Assigned deliveries.
 
 ## Before going live
 
 - **Africa's Talking**: create an account, set `AFRICASTALKING_*`, and register a USSD code that points at `/ussd/callback/`.
 - **Firebase**: the app still carries the AgroChain Firebase configuration. Create a project for `com.ulimiconnect.farmer` and replace it. See the mobile README.
-- **Translations**: the new USSD selling menus are in English only. Bemba, Nyanja and Tonga translations for them need adding to `backend/locale/`.
+- **Translations**: the new marketplace menus include draft Bemba, Nyanja and Tonga translations. Validate them with local speakers and check remaining English fallback messages before wider rollout.
 - **Secrets**: set a real `DJANGO_SECRET_KEY` and the other values in `backend/.env.example`.
