@@ -15,6 +15,7 @@ import 'features/auth/waiting_for_approval_screen.dart';
 import 'features/cropguard/screens/cropguard_history_screen.dart';
 import 'features/deliveries/deliveries_screen.dart';
 import 'features/market/market_prices_screen.dart';
+import 'features/marketplace/market_screen.dart';
 import 'features/nominees/screens/nominees_screen.dart';
 import 'features/notifications/notifications_screen.dart';
 import 'features/payments/payments_list_screen.dart';
@@ -126,6 +127,9 @@ class _AppGateState extends State<_AppGate> {
     }
 
     if (ctrl.hasSession) {
+      if (ctrl.user?['role'] == 'buyer') {
+        return const MarketScreen(board: Board.buyer);
+      }
       if (ctrl.user?['role'] == 'driver') {
         return const DriverDeliveriesScreen();
       }
@@ -332,19 +336,43 @@ class _ProfileHubScreen extends StatelessWidget {
                   const SizedBox(height: 18),
                   SectionHeader(title: localization.t('profile.quickAccess')),
                   _HubTile(
-                    icon: Icons.group_add_outlined,
-                    title: localization.t('profile.nomineeTeam'),
-                    subtitle: localization.t('profile.manageNominees'),
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => const NomineesScreen()),
-                    ),
-                  ),
-                  _HubTile(
                     icon: Icons.show_chart_rounded,
                     title: localization.t('profile.marketPrices'),
                     subtitle: localization.t('profile.marketPricesSubtitle'),
                     onTap: () => Navigator.of(context).push(
                       MaterialPageRoute(builder: (_) => const MarketPricesScreen()),
+                    ),
+                  ),
+                  _HubTile(
+                    icon: Icons.storefront_outlined,
+                    title: 'Sell produce',
+                    subtitle: 'List your harvest or manage current listings',
+                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MarketScreen(board: Board.farmer))),
+                  ),
+                  _HubTile(
+                    icon: Icons.price_check_rounded,
+                    title: 'Buyer offers',
+                    subtitle: 'Compare what you keep after transport',
+                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MarketScreen(board: Board.farmer, offers: true))),
+                  ),
+                  _HubTile(
+                    icon: Icons.local_shipping_outlined,
+                    title: 'Request transport',
+                    subtitle: 'Arrange a pickup for a separate trip',
+                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TransportRequestScreen())),
+                  ),
+                  _HubTile(
+                    icon: Icons.route_outlined,
+                    title: 'Track deliveries',
+                    subtitle: 'See collection dates, drivers and trip status',
+                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const DeliveriesScreen())),
+                  ),
+                  _HubTile(
+                    icon: Icons.group_add_outlined,
+                    title: localization.t('profile.nomineeTeam'),
+                    subtitle: localization.t('profile.manageNominees'),
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const NomineesScreen()),
                     ),
                   ),
                   _HubTile(
