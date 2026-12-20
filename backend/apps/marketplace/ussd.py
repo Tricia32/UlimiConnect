@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from decimal import Decimal
+from django.utils.translation import gettext as _
 
 from .models import ListingInquiry, ProduceListing
 
@@ -14,11 +15,12 @@ UNIT_CHOICES = [
     ProduceListing.Unit.CRATE,
     ProduceListing.Unit.BUNCH,
     ProduceListing.Unit.EACH,
+    ProduceListing.Unit.MEDA,
 ]
 
 
 def produce_menu() -> str:
-    return "\n".join(f"{index} {name}" for index, name in enumerate(PRODUCE_CHOICES, start=1))
+    return "\n".join(f"{index} {_(name)}" for index, name in enumerate(PRODUCE_CHOICES, start=1))
 
 
 def unit_menu() -> str:
@@ -50,7 +52,7 @@ def parse_amount(entry: str) -> Decimal | None:
         amount = Decimal(str(entry or "").strip().replace(",", "."))
     except Exception:  # noqa: BLE001
         return None
-    return amount if amount > 0 else None
+    return amount if amount.is_finite() and 0 < amount < 10**10 and amount.as_tuple().exponent >= -2 else None
 
 
 def _trim(value: Decimal) -> str:
