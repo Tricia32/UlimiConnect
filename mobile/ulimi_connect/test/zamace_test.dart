@@ -64,10 +64,10 @@ void main() {
     expect(find.text('ZMW 250.00 / 50 kg'), findsOneWidget);
     expect(find.text('ZAMACE spot · ZMW 5000.00 / tonne'), findsOneWidget);
     expect(find.text('2026-12-01 · Over 7 days old'), findsOneWidget);
-    expect(find.text('Open Market'), findsOneWidget);
+    expect(find.text('Latest price'), findsOneWidget);
     await tester.tap(find.text('Maize'));
     await tester.pumpAndSettle();
-    expect(find.text('Open Market'), findsNothing);
+    expect(find.text('Latest price'), findsNothing);
     expect(find.text('ZMW 250.00 / 50 kg'), findsOneWidget);
   });
 }
