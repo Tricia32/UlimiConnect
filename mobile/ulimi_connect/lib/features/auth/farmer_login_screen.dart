@@ -11,6 +11,7 @@ import '../../core/config/app_config.dart';
 import '../../core/farmer_app_controller.dart';
 import '../../core/l10n/farmer_localization.dart';
 import '../../core/theme.dart';
+import '../marketplace/market_forms.dart';
 import 'forgot_password_screen.dart';
 import 'sign_in_phone.dart';
 import 'registration/providers/registration_provider.dart';
@@ -31,7 +32,9 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
   final _otpCtrl = TextEditingController();
   final _otpFocusNode = FocusNode();
   bool _otpSent = false;
-  bool _driverLogin = false;
+  String _portal = 'farmer';
+  bool get _driverLogin => _portal == 'driver';
+  bool get _buyerLogin => _portal == 'buyer';
   bool _obscurePassword = true;
   String? _error;
   bool _biometricAvailable = false;
@@ -212,7 +215,7 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
                       ),
                       const SizedBox(height: 8),
                       Text(
-                        localization.t(_driverLogin ? 'login.driverPortalName' : 'login.portalName'),
+                        _buyerLogin ? 'Buyer & trader sign in' : localization.t(_driverLogin ? 'login.driverPortalName' : 'login.portalName'),
                         textAlign: TextAlign.center,
                         style: const TextStyle(fontSize: 16, color: Colors.white70),
                       ),
@@ -251,15 +254,16 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
                       if (!_otpSent) ...[
                         SizedBox(
                           width: double.infinity,
-                          child: SegmentedButton<bool>(
+                          child: SegmentedButton<String>(
                             segments: [
-                              ButtonSegment(value: false, label: Text(localization.t('login.farmer'))),
-                              ButtonSegment(value: true, label: Text(localization.t('login.driver'))),
+                              ButtonSegment(value: 'farmer', label: Text(localization.t('login.farmer'))),
+                              const ButtonSegment(value: 'buyer', label: Text('Buyer')),
+                              ButtonSegment(value: 'driver', label: Text(localization.t('login.driver'))),
                             ],
-                            selected: {_driverLogin},
+                            selected: {_portal},
                             showSelectedIcon: false,
                             onSelectionChanged: (selection) => setState(() {
-                              _driverLogin = selection.first;
+                              _portal = selection.first;
                               _identifierCtrl.clear();
                               _error = null;
                             }),
@@ -503,7 +507,7 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
 
                       const SizedBox(height: 28),
                       
-                      if (!_otpSent)
+                      if (!_otpSent && !_driverLogin)
                         Wrap(
                           alignment: WrapAlignment.center,
                           crossAxisAlignment: WrapCrossAlignment.center,
@@ -513,7 +517,14 @@ class _FarmerLoginScreenState extends State<FarmerLoginScreen> {
                               style: TextStyle(color: Color(0xFF6E83A1)),
                             ),
                             TextButton(
-                              onPressed: () {
+                              onPressed: () async {
+                                if (_buyerLogin) {
+                                  final saved = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => const MarketForm(Task.signup)));
+                                  if (saved == true && context.mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Account created. Sign in with your phone number.')));
+                                  }
+                                  return;
+                                }
                                 final apiClient = context.read<FarmerAppController>().api;
                                 Navigator.of(context).push(
                                   MaterialPageRoute(
