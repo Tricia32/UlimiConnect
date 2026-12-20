@@ -10,12 +10,14 @@ class DocumentSerializer(serializers.ModelSerializer):
 
 
 class DeliverySerializer(serializers.ModelSerializer):
+    transport_cost_zmw = serializers.DecimalField(max_digits=12, decimal_places=2, read_only=True)
+    cost_payer = serializers.CharField(read_only=True)
     documents = DocumentSerializer(many=True, read_only=True)
     driver_name = serializers.CharField(source='driver.full_name', read_only=True, default='')
 
     class Meta:
         model = Delivery
-        fields = ['id', 'produce', 'quantity', 'unit', 'pickup', 'destination', 'pickup_lat', 'pickup_lng', 'destination_lat', 'destination_lng', 'preferred_date', 'buyer_name', 'buyer_phone', 'cold_chain_required', 'min_temperature', 'max_temperature', 'status', 'driver_name', 'documents', 'created_at']
+        fields = ['transport_cost_zmw', 'cost_payer', 'id', 'produce', 'quantity', 'unit', 'pickup', 'destination', 'pickup_lat', 'pickup_lng', 'destination_lat', 'destination_lng', 'preferred_date', 'buyer_name', 'buyer_phone', 'cold_chain_required', 'min_temperature', 'max_temperature', 'status', 'driver_name', 'documents', 'created_at']
         read_only_fields = ['id', 'status', 'driver_name', 'documents', 'created_at']
 
     def validate(self, attrs):
