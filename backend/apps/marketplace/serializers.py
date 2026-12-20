@@ -1,7 +1,9 @@
 """Marketplace API serializers."""
 from __future__ import annotations
 
+from decimal import Decimal
 from rest_framework import serializers
+from .offers import terms
 
 from apps.authentication.services import normalize_phone_number
 
@@ -32,7 +34,7 @@ class ListingSerializer(serializers.ModelSerializer):
             "id", "reference_code", "produce_name", "crop_type", "description",
             "quantity", "unit", "unit_display", "price_zmw", "total_value_zmw",
             "province", "district_text", "district", "location_note",
-            "available_from", "expires_at", "status", "status_display", "source",
+            "meeting_lat", "meeting_lng", "available_from", "expires_at", "status", "status_display", "source",
             "seller", "inquiry_count", "is_mine", "created_at", "updated_at",
         ]
         read_only_fields = fields
@@ -61,7 +63,17 @@ class ListingSerializer(serializers.ModelSerializer):
         return bool(user and obj.farmer.user_id and obj.farmer.user_id == getattr(user, "id", None))
 
 
-class ListingCreateSerializer(serializers.Serializer):
+class MeetingPointSerializer(serializers.Serializer):
+    meeting_lat = serializers.DecimalField(max_digits=9, decimal_places=6, min_value=-85, max_value=85, required=False, allow_null=True)
+    meeting_lng = serializers.DecimalField(max_digits=9, decimal_places=6, min_value=-180, max_value=180, required=False, allow_null=True)
+
+    def validate(self, attrs):
+        if ("meeting_lat" in attrs) != ("meeting_lng" in attrs) or (attrs.get("meeting_lat") is None) != (attrs.get("meeting_lng") is None):
+            raise serializers.ValidationError("Choose a complete meeting point.")
+        return attrs
+
+
+class ListingCreateSerializer(MeetingPointSerializer):
     produce_name = serializers.CharField(max_length=100)
     quantity = serializers.DecimalField(max_digits=12, decimal_places=2, min_value=0)
     unit = serializers.ChoiceField(choices=ProduceListing.Unit.choices)
@@ -79,7 +91,7 @@ class ListingCreateSerializer(serializers.Serializer):
     )
 
 
-class ListingUpdateSerializer(serializers.Serializer):
+class ListingUpdateSerializer(MeetingPointSerializer):
     quantity = serializers.DecimalField(max_digits=12, decimal_places=2, min_value=0, required=False)
     unit = serializers.ChoiceField(choices=ProduceListing.Unit.choices, required=False)
     price_zmw = serializers.DecimalField(max_digits=12, decimal_places=2, min_value=0, required=False)
@@ -113,7 +125,19 @@ class ListingReportSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
 
+class AcceptanceSerializer(serializers.Serializer):
+    quote = serializers.UUIDField(required=False, allow_null=True)
+
+
+class QuoteSerializer(serializers.Serializer):
+    inquiry = serializers.UUIDField()
+    fee = serializers.DecimalField(max_digits=12, decimal_places=2, min_value=Decimal("0.00"))
+
+
 class InquiryCreateSerializer(serializers.Serializer):
+    offer_price = serializers.DecimalField(max_digits=12, decimal_places=2, min_value=Decimal("0.01"), required=False)
+    pickup_date = serializers.DateField(required=False)
+    destination = serializers.CharField(max_length=150, allow_blank=True, required=False)
     message = serializers.CharField(required=False, allow_blank=True, max_length=300)
     quantity_wanted = serializers.DecimalField(
         max_digits=12, decimal_places=2, min_value=0, required=False, allow_null=True
@@ -129,11 +153,16 @@ class InquirySerializer(serializers.ModelSerializer):
     farmer_contact = serializers.SerializerMethodField()
     buyer_contact = serializers.SerializerMethodField()
     can_rate = serializers.SerializerMethodField()
+    terms = serializers.SerializerMethodField()
+
+    def get_terms(self, obj):
+        return terms(obj)
 
     class Meta:
         model = ListingInquiry
         fields = [
             "id", "listing", "listing_reference", "listing_produce",
+            "offer_price", "pickup_date", "destination", "terms", "accepted_at", "received_at",
             "message", "quantity_wanted", "status", "status_display",
             "farmer_contact", "buyer_contact", "can_rate",
             "farmer_notified_at", "responded_at", "completed_at", "created_at", "updated_at",
