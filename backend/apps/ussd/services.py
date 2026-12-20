@@ -152,7 +152,10 @@ class USSDService:
             out = cls._pre_auth(
                 session_id, phone_number, parts, st
             )
-        ussd_session.save_state(session_id, st)
+        if out.startswith("END "):
+            ussd_session.delete_state(session_id)
+        else:
+            ussd_session.save_state(session_id, st)
         return out
 
     @classmethod
@@ -166,6 +169,7 @@ class USSDService:
             and parts[-1] == "1"
         ):
             st["is_authenticated"] = True
+            st["menu_start"] = len(parts)
             st["post_pin_menu_continue"] = False
             st["awaiting_new_pin"] = False
             st["new_pin_buffer"] = None
@@ -310,7 +314,7 @@ class USSDService:
             "3 Market prices\n"
             "4 Check payment status\n"
             "5 Change PIN\n"
-            "6 Help"
+            "6 Help\n7 Offers\n8 Pickup or call"
         )
         return f"{welcome}\n{menu}"
 
@@ -321,7 +325,7 @@ class USSDService:
         if len(parts) < 3:
             ussd_session.delete_state(session_id)
             return _end("Session error. Please dial again.")
-        nav = parts[3:]
+        nav = parts[st.get("menu_start", 3):]
         if nav and nav[-1] == "0":
             return _con(cls._main_menu_text(session_id, st))
         if not nav:
@@ -349,6 +353,10 @@ class USSDService:
             return cls._payment(st, nav)
         if top == "5":
             return cls._flow_change_pin(session_id, st, parts, nav)
+        if top == "7":
+            return cls._offers(st, nav)
+        if top == "8":
+            return cls._transport(st, nav)
         if top == "6":
             return cls._help(st, nav)
         return _con(_("Invalid option.\n") + cls._main_menu_text(session_id, st))
@@ -398,12 +406,25 @@ class USSDService:
                 _(
                     "%(produce)s %(quantity)s %(unit)s at K%(price)s each.\n"
                     "Buyers will get your phone number.\n"
-                    "1 Post\n2 Cancel"
+                    "1 Post\n2 Cancel\n3 Set harvest date"
                 )
                 % {"produce": produce, "quantity": quantity, "unit": unit_label, "price": price}
             )
 
-        if len(nav) == 6 and nav[5] == "1":
+        ready = timezone.localdate()
+        if nav[5] == "3":
+            from datetime import datetime
+            if len(nav) == 6:
+                return _con(_("Harvest date (DDMMYYYY)"))
+            try:
+                ready = datetime.strptime(nav[6], "%d%m%Y").date()
+                if ready < timezone.localdate() or len(nav[6]) != 8:
+                    raise ValueError
+            except ValueError:
+                return _end(_("Invalid harvest date."))
+            if len(nav) == 7:
+                return _con(f"{produce} {ready}\n" + _("1 Post\n2 Cancel"))
+        if (len(nav) == 6 and nav[5] == "1") or (len(nav)==8 and nav[5]=="3" and nav[7]=="1"):
             try:
                 listing = ListingService.create_listing(
                     farmer=farmer,
@@ -413,7 +434,7 @@ class USSDService:
                     price_zmw=price,
                     contact_consent=True,
                     created_by=farmer.user,
-                    source=ProduceListing.Source.USSD,
+                    source=ProduceListing.Source.USSD, available_from=ready,
                 )
             except MarketplaceError as exc:
                 ussd_session.delete_state(session_id)
@@ -439,6 +460,7 @@ class USSDService:
             return _con(_("You have no open listings.\n\n0 Back"))
 
         if len(nav) == 1:
+            st["lot_ids"] = [str(lot.pk) for lot in listings]
             lines = [_("My listings")]
             for index, listing in enumerate(listings, start=1):
                 lines.append(
@@ -450,7 +472,11 @@ class USSDService:
 
         if not nav[1].isdigit() or not 1 <= int(nav[1]) <= len(listings):
             return _con(_("Invalid option.\nUse 0 to go back."))
-        listing = listings[int(nav[1]) - 1]
+        index = int(nav[1])-1
+        shown = st.get("lot_ids", [])
+        if index >= len(shown) or str(listings[index].pk) != shown[index]:
+            return _end(_("Offer changed. Please try again."))
+        listing = listings[index]
 
         if len(nav) == 2:
             return _con(
@@ -481,28 +507,122 @@ class USSDService:
         return _con(_("Invalid option.\nUse 0 to go back."))
 
     @classmethod
-    def _market_prices(cls, st: dict, nav: list[str]) -> str:
-        fid = st.get("farmer_id")
-        if not fid:
-            return _end("Session error.")
-        if len(nav) == 1:
-            from apps.market_prices.models import MarketPrice
+    def _market_prices(cls, st, nav):
+        from apps.market_prices.local import local_series, observation_date
+        farmer = Farmer.objects.get(pk=st["farmer_id"])
+        rows = local_series(farmer)
+        if not rows:
+            return _con(_("No market prices available yet.\n\n0 Back"))
+        page = nav.count("9")
+        lines = [_("Market prices (ZMW)")]
+        for group in rows[page * 2:page * 2 + 2]:
+            row = group[-1]
+            place = row.market_name or row.district or row.province
+            lines.append(f"{_(row.get_commodity_display())} K{row.price_zmw}/{row.get_unit_display()}\n"
+                         f"{_(row.get_source_display())[:12]} {place[:12]} {observation_date(row):%d/%m/%y}")
+        if len(rows) > (page+1)*2:
+            lines.append(_("9 Next"))
+        lines.append(_("0 Back"))
+        return _con("\n".join(lines))
 
-            latest: dict[str, MarketPrice] = {}
-            for price in MarketPrice.objects.filter(is_active=True).order_by("-recorded_at")[:60]:
-                latest.setdefault(price.commodity, price)
-            if not latest:
-                return _con(_("No market prices available yet.\n\n0 Back"))
-            lines = [_("Market prices (ZMW)")]
-            for price in list(latest.values())[:5]:
-                lines.append(
-                    f"{price.get_commodity_display()}: {_fmt_zmw(price.price_zmw)} / {price.get_unit_display()}"
-                )
-            lines.append(_("0 Back"))
-            return _con("\n".join(lines))
-        if len(nav) == 2 and nav[1] == "0":
-            return _con(cls._main_menu_text("", st))
-        return _con(_("Invalid option.\nUse 0 to go back."))
+    @classmethod
+    def _offers(cls, st, nav):
+        from apps.marketplace.models import ListingInquiry
+        from apps.marketplace.offers import accept, terms
+        from apps.marketplace.services import InquiryService
+        farmer = Farmer.objects.get(pk=st["farmer_id"])
+        if not farmer.user_id:
+            return _end(_("Contact your extension officer."))
+        offers = ListingInquiry.objects.filter(listing__farmer=farmer,
+            status__in=ListingInquiry.ACTIVE_STATUSES, offer_price__isnull=False).select_related("buyer","listing")
+        if len(nav) == 1:
+            choices = []
+            for offer in offers:
+                info = terms(offer)
+                if info["open"] or offer.accepted_at:
+                    for option in info["options"] or [None]:
+                        choices.append([str(offer.pk), option and option.get("id")])
+            st["offers"] = choices
+        choices = st.get("offers", [])
+        page = nav.count("9")
+        if page >= len(choices):
+            return _con(_("No offers.\n0 Back"))
+        oid, qid = choices[page]
+        offer = offers.filter(pk=oid).first()
+        if not offer:
+            return _end(_("Offer changed. Please try again."))
+        info = terms(offer)
+        option = next((o for o in info["options"] if o.get("id") == qid), None)
+        action = nav[-1] if len(nav) > 1 else ""
+        if action == "1" and st.get("offer_shown") == [oid, qid]:
+            try:
+                if offer.received_at:
+                    InquiryService.complete(offer, farmer.user)
+                    return _end(_("Sale complete."))
+                if not offer.accepted_at and option:
+                    accept(offer, farmer.user, qid)
+                    return _end(_("Collection agreed.") + f" {offer.pickup_date}")
+            except MarketplaceError:
+                return _end(_("Offer changed. Please try again."))
+        lines = [f"{page+1}/{len(choices)} {offer.listing.reference_code} {offer.listing.produce_name[:12]}",
+                 f"{offer.buyer.full_name[:14]} K{info['gross']} {offer.pickup_date:%d/%m/%y}"]
+        st["offer_shown"] = None
+        if option:
+            lines.append(f"{_(option['driver'])[:16]} K{option['fee']}")
+            lines.append(_("You keep") + f" K{option['net']}")
+            if offer.received_at or not offer.accepted_at:
+                lines.append(_("1 Confirm sale") if offer.received_at else _("1 Accept"))
+                st["offer_shown"] = [oid, qid]
+            else:
+                lines.append(_("Collection agreed."))
+        else:
+            lines.append(_("Waiting for driver"))
+        if page + 1 < len(choices):
+            lines.append(_("9 Next"))
+        lines.append(_("0 Back"))
+        return _con("\n".join(lines))
+
+    @classmethod
+    def _transport(cls, st, nav):
+        from apps.deliveries.models import Delivery
+        farmer = Farmer.objects.get(pk=st["farmer_id"])
+        if len(nav) == 1:
+            lots = listing_text.open_listings_for(farmer)
+            st["transport_lots"] = [str(item.pk) for item in lots]
+            return _con("\n".join([_("1 Request a call from officer")] + [
+                f"{index} {item.reference_code} {item.produce_name[:14]}" for index,item in enumerate(lots,2)
+            ] + [_("0 Back")]))
+        if nav[1] == "1":
+            officer = farmer.registered_by
+            if not officer or not officer.is_active or officer.role != "camp_extension_officer" or not officer.phone_number:
+                return _end(_("Contact your extension officer."))
+            if len(nav)==2:
+                return _con(_("Share phone with officer?\n1 Yes\n0 Back"))
+            if nav[2] == "1":
+                from apps.marketplace.services import _send_sms
+                if _send_sms(officer.phone_number, f"Ulimi Connect: please call {farmer.phone_number} about selling or collection."):
+                    return _end(_("Call requested."))
+            return _end(_("Contact your extension officer."))
+        lots = st.get("transport_lots", [])
+        if not nav[1].isdigit() or not 2 <= int(nav[1]) < len(lots)+2 or not farmer.is_verified:
+            return _end(_("Contact your extension officer."))
+        item = ProduceListing.open_listings().filter(pk=lots[int(nav[1])-2],farmer=farmer).first()
+        if not item:
+            return _end(_("Offer changed. Please try again."))
+        if len(nav)==2:
+            return _con(_("Enter destination:"))
+        destination = nav[2].strip()
+        if len(nav)==3 and destination:
+            return _con(_("Request pickup?") + f"\n{item.reference_code} {item.available_from}\n{destination[:45]}\n" + _("1 Yes\n0 Back"))
+        if len(nav)==4 and nav[3]=="1" and destination:
+            trip, _created = Delivery.objects.get_or_create(farmer=farmer, notes="USSD "+item.reference_code,
+                status__in=Delivery.ACTIVE_STATUSES,
+                defaults=dict(pickup=item.location_note or item.district_text or "Farm", destination=destination[:250],
+                    preferred_date=max(item.available_from,timezone.localdate()), produce=item.produce_name,
+                    quantity=item.quantity, unit=item.get_unit_display(), channel=Delivery.Channel.PHONE, created_by=farmer.user,
+                    pickup_lat=item.meeting_lat, pickup_lng=item.meeting_lng))
+            return _end(_("Pickup requested.") + " " + trip.reference_code)
+        return _end(_("Contact your extension officer."))
 
     @classmethod
     def _payment(cls, st: dict, nav: list[str]) -> str:
