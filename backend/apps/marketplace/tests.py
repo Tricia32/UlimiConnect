@@ -500,7 +500,7 @@ class UssdSellingTests(MarketplaceFixtureMixin, TestCase):
     def setUp(self):
         cache.clear()
         self.farmer = self.make_farmer(pin_hash=make_password(self.PIN), is_default_pin=False)
-        self.login = f"1*{self.farmer.nrc_number}*{self.PIN}"
+        self.login = f"1*{self.farmer.phone_number}*{self.PIN}"
         self.session = "sess-1"
 
     def _dial(self, text: str) -> str:
@@ -509,7 +509,7 @@ class UssdSellingTests(MarketplaceFixtureMixin, TestCase):
     def _login(self):
         self._dial("")
         self._dial("1")
-        self._dial(f"1*{self.farmer.nrc_number}")
+        self._dial(f"1*{self.farmer.phone_number}")
         return self._dial(self.login)
 
     def test_main_menu_offers_selling_not_vouchers(self):
