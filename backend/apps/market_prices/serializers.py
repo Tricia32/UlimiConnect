@@ -12,7 +12,7 @@ class MarketPriceSerializer(serializers.ModelSerializer):
             "source",
             "price_zmw",
             "unit",
-            "province",
+            "province", "district", "market_name", "observed_on",
             "season",
             "recorded_at",
             "is_active",
