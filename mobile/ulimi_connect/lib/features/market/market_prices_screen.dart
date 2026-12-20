@@ -123,7 +123,7 @@ class _MarketPricesScreenState extends State<MarketPricesScreen> {
     var aboveFloor = 0;
     for (final p in _prices) {
       final label = _premiumLabel(p);
-      if (label.startsWith('+')) aboveFloor++;
+      if (label.startsWith('+') && label != '+0.0%') aboveFloor++;
     }
 
     return Row(
@@ -290,7 +290,7 @@ class _PriceCard extends StatelessWidget {
     final floor = _fmtPrice(price['floor_price'] ?? price['reference_price']);
     final market =
         _fmtPrice(price['open_market_price'] ?? price['market_price']);
-    final unit = (price['unit'] ?? 'ZMW/50kg').toString();
+    final unit = (price['unit'] ?? 'Unit unavailable').toString();
     final trend = (price['trend'] ?? '').toString();
     final region = (price['region'] ?? price['district'] ?? '').toString();
 
@@ -367,7 +367,7 @@ class _PriceCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('Reference price',
+                    const Text('Recent average',
                         style: TextStyle(
                             color: AgroColors.textSecondary, fontSize: 11,),),
                     const SizedBox(height: 2),
@@ -389,7 +389,7 @@ class _PriceCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('Open Market',
+                    const Text('Latest price',
                         style: TextStyle(
                             color: AgroColors.textSecondary, fontSize: 11,),),
                     const SizedBox(height: 2),
@@ -404,18 +404,9 @@ class _PriceCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 10),
-          Row(
-            children: [
-              if (region.isNotEmpty)
-                Text(region,
-                    style: const TextStyle(
-                        fontSize: 11, color: AgroColors.textSecondary,),),
-              const Spacer(),
-              Text(unit,
-                  style: const TextStyle(
-                      fontSize: 11, color: AgroColors.textSecondary,),),
-            ],
-          ),
+          Text([unit, if (region.isNotEmpty) region].join('   •   ')),
+          Text([price['source'], price['observed_on'], if (price['stale'] == true) 'Over 7 days old'].whereType<String>().join('   •   '),
+            style: TextStyle(fontSize: 13, color: price['stale'] == true ? AgroColors.error : AgroColors.textSecondary)),
         ],
       ),
     );
