@@ -25,13 +25,15 @@ def generate_reference_code() -> str:
 
 
 class BuyerProfile(models.Model):
-    """A buyer account: a household, school, small business or restaurant."""
+    """An individual or organisation buying produce, including traders and cooperatives."""
 
     class BuyerType(models.TextChoices):
         HOUSEHOLD = "HOUSEHOLD", "Household"
         SCHOOL = "SCHOOL", "School"
         SMALL_BUSINESS = "SMALL_BUSINESS", "Small business"
         RESTAURANT = "RESTAURANT", "Restaurant"
+        TRADER = "TRADER", "Trader"
+        COOPERATIVE = "COOPERATIVE", "Cooperative"
         OTHER = "OTHER", "Other"
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -78,9 +80,10 @@ class BuyerProfile(models.Model):
 
 
 class ProduceListing(models.Model):
-    """Produce a farmer has for sale. Price and delivery are agreed outside the platform."""
+    """A lot for sale with an asking price, availability date and optional meeting point."""
 
     class Unit(models.TextChoices):
+        MEDA = "MEDA", "meda (5 L)"
         KG = "KG", "kg"
         BAG_25KG = "BAG_25KG", "25 kg bag"
         BAG_50KG = "BAG_50KG", "50 kg bag"
@@ -91,6 +94,7 @@ class ProduceListing(models.Model):
 
     class Status(models.TextChoices):
         ACTIVE = "ACTIVE", "Active"
+        RESERVED = "RESERVED", "Collection agreed"
         SOLD = "SOLD", "Sold"
         WITHDRAWN = "WITHDRAWN", "Withdrawn"
         EXPIRED = "EXPIRED", "Expired"
@@ -152,6 +156,9 @@ class ProduceListing(models.Model):
         max_length=160, blank=True, help_text="Village, market or landmark for collection."
     )
 
+    # Explicitly selected public meeting point. Never copied from farm GPS.
+    meeting_lat = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
+    meeting_lng = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
     available_from = models.DateField(default=timezone.localdate)
     expires_at = models.DateTimeField(default=default_listing_expiry)
     status = models.CharField(
@@ -248,6 +255,12 @@ class ListingInquiry(models.Model):
     status = models.CharField(
         max_length=12, choices=Status.choices, default=Status.OPEN, db_index=True
     )
+    # Structured offers cover a whole lot. Legacy contact-only enquiries stay valid.
+    offer_price = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    pickup_date = models.DateField(null=True, blank=True)
+    destination = models.CharField(max_length=150, blank=True)
+    accepted_at = models.DateTimeField(null=True, blank=True)
+    received_at = models.DateTimeField(null=True, blank=True)
     farmer_notified_at = models.DateTimeField(null=True, blank=True)
     responded_at = models.DateTimeField(null=True, blank=True)
     completed_at = models.DateTimeField(null=True, blank=True)
@@ -267,6 +280,18 @@ class ListingInquiry(models.Model):
 
     def __str__(self) -> str:
         return f"Inquiry on {self.listing.reference_code} by {self.buyer_id} ({self.status})"
+
+
+class HaulQuote(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    inquiry = models.ForeignKey(ListingInquiry, related_name="quotes", on_delete=models.CASCADE)
+    driver = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    fee = models.DecimalField(max_digits=12, decimal_places=2, validators=[MinValueValidator(0)])
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["fee", "created_at"]
+        constraints = [models.UniqueConstraint(fields=["inquiry", "driver"], name="one_driver_quote")]
 
 
 class Rating(models.Model):
